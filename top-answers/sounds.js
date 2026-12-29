@@ -34,5 +34,7 @@ const SOUNDS = {
     [[.6, 392, .16], [.78, 392, .16], [.96, 523, .22], [1.2, 659, .9]].forEach(([w, f, d]) => [1, 1.25, 1.5].forEach(k => { tone(c, o, t + w, f * k, d, .1, 'sawtooth', f * k, d * .6, .02); tone(c, o, t + w, f * k, d, .09, 'triangle', f * k, d * .6, .02); }));
     thump(c, o, t + .6, .8); thump(c, o, t + 1.2, .9);
   },
+  joker: (c, o, t) => { tone(c, o, t, 300, .35, .2, 'triangle', 1500, .3); [1047, 1319, 1568].forEach((f, i) => tone(c, o, t + .32 + i * .07, f, .5, .2, 'triangle')); },
+  ask: (c, o, t) => [880, 880].forEach((f, i) => tone(c, o, t + i * .18, f, .14, .3, 'triangle')),
   win: (c, o, t) => { if (!tune) return; const s = c.createBufferSource(); s.buffer = tune; s.connect(o); s.start(t); },
 };
