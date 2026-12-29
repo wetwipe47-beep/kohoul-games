@@ -23,10 +23,15 @@ const bank=S=>[...QUESTIONS,...S.mine];
 const cur=S=>{const[q,a]=bank(S)[S.q];return[q,a.slice(0,S.cfg.players+1)]}, pts=S=>points(S.cfg,cur(S)[1].length);
 const goal=S=>S.cfg.total*S.cfg.thr/100;
 const pot=S=>pts(S).reduce((a,p,i)=>a+(S.open[i]?p:0),0);
-const FIELDS=['ph','round','had','q','used','turn','open','guess','score','win','gain','show'];
-const newRoom=(codes,hostCode,ep=1)=>({ph:'setup',ep,codes,hostCode,phones:{},deny:null,cfg:CFG,mine:[],round:1,had:[false,false],q:0,used:[],turn:0,open:[],guess:0,score:[0,0],win:0,gain:0,show:false,hist:[]});
+const FIELDS=['ph','round','had','q','used','turn','open','guess','score','win','gain','show','jab','jabs'];
+const newRoom=(codes,hostCode,ep=1)=>({ph:'setup',ep,codes,hostCode,phones:{},deny:null,cfg:CFG,mine:[],round:1,had:[false,false],q:0,used:[],turn:0,open:[],guess:0,score:[0,0],win:0,gain:0,show:false,jab:null,jabs:[],hist:[]});
 const snap=S=>{S.hist=[...S.hist,JSON.stringify(Object.fromEntries(FIELDS.map(f=>[f,S[f]])))].slice(-12)};
-function settle(S,win,gain){S.ph='result';S.win=win;S.gain=gain;S.score[win]+=gain;S.show=false}
+// رسالة للخاسر، وما تتعاودش حتى يكملو كامل. تبقى محسوبة من ماتش لماتش.
+function tease(S){
+  const used=S.jabs||[],free=JABS.map((_,i)=>i).filter(i=>!used.includes(i)),from=free.length?free:JABS.map((_,i)=>i);
+  S.jab=from[Math.floor(Math.random()*from.length)];S.jabs=free.length?[...used,S.jab]:[S.jab];
+}
+function settle(S,win,gain){S.ph='result';S.jab=null;if(gain)tease(S);S.win=win;S.gain=gain;S.score[win]+=gain;S.show=false}
 function count(S){ // كي يكملو كامل اللاعبين
   if(S.guess<S.cfg.players&&!S.open.every(Boolean))return;
   if(pot(S)>=goal(S)||S.open.every(Boolean))settle(S,S.turn,pot(S));else S.ph='steal';
@@ -50,7 +55,7 @@ const act={
   },
   show(S){if(S.ph==='result')S.show=true},
   next(S,rnd=Math.random){if(S.ph!=='result')return;snap(S);S.had[S.turn]=true;
-    if(S.had[0]&&S.had[1]){if(S.round>=S.cfg.rounds){S.ph='end';return}S.round++;S.had=[false,false]}
+    if(S.had[0]&&S.had[1]){if(S.round>=S.cfg.rounds){S.ph='end';S.jab=S.score[0]===S.score[1]?null:Math.floor(Math.random()*LAST.length);return}S.round++;S.had=[false,false]}
     S.q=draw(S,rnd);S.ph='pick'},
   undo(S){const h=S.hist.pop();if(h)Object.assign(S,JSON.parse(h))},
 };
@@ -64,6 +69,7 @@ function draw(S,rnd){
 // واش يشوف كل فريق. الأجوبة المغلوقة ما تخرجش من هاتف المنشط، وفريق ما يشوفش سؤال الآخر قبل السرقة.
 function view(S,t){
   const v={ph:S.ph,round:S.round,rounds:S.cfg.rounds,names:S.cfg.names,score:S.score};
+  if(S.ph==='result'||S.ph==='end')v.jab=S.jab;
   if(['answer','steal','result'].includes(S.ph)){
     Object.assign(v,{turn:S.turn,guess:S.guess,players:S.cfg.players,pot:pot(S),goal:goal(S),win:S.win,gain:S.gain});
     if(S.ph!=='answer'||t===S.turn){v.q=cur(S)[0];const p=pts(S);
