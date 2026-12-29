@@ -69,7 +69,7 @@ const act={
   // الفريق يطلب، والمنشط يوافق (joker) ولا يرفض (refuse). a رقم الطلب، باش اللي يتعاود في الشبكة ما يتحسبش زوج مرات
   ask(S,t,k,a){if(S.ask||S.heard[t]===a)return;S.heard[t]=a;S.no=null;if(can(S,t,k))S.ask={t,k}},
   refuse(S){S.no=S.ask;S.ask=null},
-  joker(S,t,k,rnd=Math.random){if(!can(S,t,k))return;snap(S);S.jk[t]=[...S.jk[t],k];S.ask=S.no=null;
+  joker(S,t,k,rnd=Math.random){if(!can(S,t,k))return;snap(S);S.jk=S.jk.map((u,i)=>i===t?[...u,k]:u);S.ask=S.no=null;
     if(k==='x2'){S.arm[t]=true;return}
     S.joker={t,k};
     if(k==='swap'){S.q=draw(S,rnd);S.used.push(S.q);S.open=cur(S)[1].map(()=>false)}

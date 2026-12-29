@@ -26,13 +26,15 @@ const link=()=>location.href.split('#')[0]+'#r='+room;
 let ac=null, out=null, fear=null;
 const loud=()=>store.get(S?'sound-host':'sound-team')??!!S;
 document.addEventListener('pointerdown',()=>{try{if(!ac){ac=new AudioContext;out=ac.createDynamicsCompressor();out.connect(ac.destination)}ac.resume();scare()}catch{}},true);
-const sfx=(name,wait=0)=>{if(ac&&loud())SOUNDS[name](ac,out,ac.currentTime+.02+wait)};
+// ثانية قبل كل صوت، فيها همس ما يتسمعش: الباف يفيق وما ياكلش البداية. wait: صوت يجي مور صوت آخر
+const LEAD=1, hiss=()=>{for(const w of[0,.5])noise(ac,out,ac.currentTime+.02+w,.5,.003,200)};
+const sfx=(name,wait=0)=>{if(!ac||!loud())return;if(!wait)hiss();SOUNDS[name](ac,out,ac.currentTime+.02+LEAD+wait)};
 function scare(wait=0){ // موسيقى الرعب تخدم ما دام السؤال عند الخصم
   const on=!!ac&&loud()&&(S||v)?.ph==='steal';if(on===!!fear)return;
   if(!on){const{g,id}=fear;clearTimeout(id);g.gain.setTargetAtTime(0,ac.currentTime,.06);setTimeout(()=>g.disconnect(),500);fear=null;return}
   const g=ac.createGain();g.connect(out);const f=fear={g};
   const loop=()=>{const go=ac.state==='running';if(go)SOUNDS.scary(ac,g,ac.currentTime+.02);f.id=setTimeout(loop,go?9000:500)};
-  f.id=setTimeout(loop,wait*1000);
+  if(!wait)hiss();f.id=setTimeout(loop,(LEAD+wait)*1000);
 }
 
 /* ---------- قراءة الأسماء بصوت الهاتف نفسه ---------- */
@@ -202,12 +204,12 @@ function paint(){
   if(same){refill();if(name==='setup'&&S){resize();refill()}for(const id of opened)if($(id))$(id).open=true;if(f)$(f)?.focus()}else scrollTo(0,0);
   if(name==='setup'&&S)sum();
   if(x&&prev){let wait=0;
-    if(loud()&&prev.ph==='pick'&&x.ph==='answer'){sfx('intro');say(`الجولة ${NTH[x.round-1]}. السؤال ل${called(x.names[x.turn])}${x.joker?'. النقاط دوبل':''}`,2.1)}
+    if(loud()&&prev.ph==='pick'&&x.ph==='answer'){sfx('intro');say(`الجولة ${NTH[x.round-1]}. السؤال ل${called(x.names[x.turn])}${x.joker?'. النقاط دوبل':''}`,LEAD+2.1)}
     else if(loud()&&(x.ph!==prev.ph||x.guess!==prev.guess))hush();
     if(x.jk.flat().length>prev.jk.flat().length)sfx('joker');
     if(S&&x.ask&&!prev.ask)sfx('ask');
     if(['answer','steal'].includes(prev.ph)&&['answer','steal','result'].includes(x.ph)&&x.turn===prev.turn){
-      if(x.pot>prev.pot){sfx('right');wait=1.6}
+      if(x.pot>prev.pot){sfx('right');wait=1.1}
       else if(x.guess>prev.guess||prev.ph==='steal'&&x.ph==='result'&&x.joker?.k!=='lock'){sfx('wrong');wait=2;if(!S)try{navigator.vibrate?.(300)}catch{}}
       if(x.ph==='result'&&x.gain)sfx('win',wait);
     }
@@ -230,7 +232,7 @@ const DO={
   async share(d,b){const u=link();try{if(navigator.share)await navigator.share({text:'أشهر الأجوبة: ادخلو من هنا، والرمز عند المنشط',url:u});else{await navigator.clipboard.writeText(u);b.textContent='تنسخ الرابط'}}catch(x){if(x.name!=='AbortError'){b.insertAdjacentHTML('afterend',`<p class="note" dir="ltr">${esc(u)}</p>`)}}},
   kick(d){const p=S.phones[d.id];if(!p)return;delete S.phones[d.id];let c;do c=rnd(4);while(S.codes.includes(c));S.codes[p.team]=c;push()},
   sound(){store.set(S?'sound-host':'sound-team',!loud());scare();if(!loud())hush();paint()},
-  names(d,b){$('hear').textContent=!synth?'هذا المتصفح ما يقراش الأسماء. حل اللعبة في Chrome.':synth.getVoices().length&&!arabic()?'ما كانش صوت عربي في هذا الهاتف. زيدو من إعدادات النطق (Text-to-speech).':'';say(readCfg().names.map(called).join('. '))},
+  names(d,b){$('hear').textContent=!synth?'هذا المتصفح ما يقراش الأسماء. حل اللعبة في Chrome.':synth.getVoices().length&&!arabic()?'ما كانش صوت عربي في هذا الهاتف. زيدو من إعدادات النطق (Text-to-speech).':'';if(ac)hiss();say(readCfg().names.map(called).join('. '),LEAD)},
   face(){S.face=!S.face;push()},
   begin(){act.begin(S,store.get('seen')||[]);push()},
   send(d){S.face=false;saw();run('send',+d.t)},
