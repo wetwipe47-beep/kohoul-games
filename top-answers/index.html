@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <title>أشهر الأجوبة</title>
-<meta name="claude:search" content="A party quiz in Algerian Arabic for two teams and a host. Each funny everyday question goes to one team, one guess per player, while the host opens the matching slots on a ranked board of eight answers; more popular answers earn more points, and the other team gets one chance to steal the points. Blue stage with a big microphone, red and green teams. Similar to Family Feud, لعبة أشهر الأجوبة.">
+<meta name="claude:search" content="A party quiz in Algerian Arabic for two teams and a host. Each funny everyday question goes to one team, one guess per player, while the host opens the matching slots on a ranked board; more popular answers earn more points, and the other team gets one chance to steal the points. Blue stage with a big microphone, red and green teams. Similar to Family Feud, لعبة أشهر الأجوبة.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&family=Tajawal:wght@500;700;800&display=swap">
 <style>
@@ -24,7 +24,7 @@ button{cursor:pointer;touch-action:manipulation}
 .score{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:-16px -16px 0;background:var(--ink);padding:4px}
 .score div{padding:8px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:800;border-radius:10px}
 .score div:nth-child(1){background:var(--t0)}.score div:nth-child(2){background:var(--t1)}
-.score span{overflow-wrap:anywhere;line-height:1.15}.score b{font:400 34px/1 Lalezar,sans-serif}
+.score span{overflow-wrap:anywhere;line-height:1.15}.score b{font:400 42px/1 Lalezar,sans-serif}
 .q{background:var(--paper);color:var(--ink);border-radius:22px;padding:20px 18px;text-align:center;box-shadow:0 6px 0 var(--ink)}
 .q small{display:block;font-size:15px;font-weight:700;margin-bottom:4px}
 .q p{font-weight:800;margin-bottom:6px}
@@ -33,7 +33,7 @@ button{cursor:pointer;touch-action:manipulation}
 .board .late>*{background:#fff;color:var(--ink)}.board .on>*{background:var(--sun);color:var(--ink)}.board .new{animation:flip .5s}
 .board button:disabled{opacity:.6;cursor:default}
 @keyframes flip{0%{transform:rotateX(90deg)}60%{transform:rotateX(-14deg)}}
-.board span{flex:1;overflow-wrap:anywhere}.board b,.board em{font:400 26px/1 Lalezar,sans-serif}
+.board span{flex:1;overflow-wrap:anywhere}.board b{font:400 32px/1 Lalezar,sans-serif}.board em{font:400 24px/1 Lalezar,sans-serif}
 .xs{display:flex;justify-content:center;gap:12px}.xs svg{width:52px;height:52px;border-radius:12px;background:var(--deep)}.xs path{stroke:#fff;opacity:.25;stroke-width:8;stroke-linecap:round}.xs .on{background:#fff}.xs .on path{stroke:#d81e2c;opacity:1}
 .bad{position:sticky;bottom:14px;z-index:1;background:#d81e2c;color:#fff}
 .score .turn{box-shadow:inset 0 0 0 4px var(--sun)}
@@ -57,11 +57,11 @@ label{display:grid;gap:4px;font-weight:700}textarea.field{resize:vertical;font-s
 .qr{background:#fff;border-radius:18px;padding:6px;width:min(52vw,200px)}.qr svg{display:block;width:100%;height:auto}
 .note{background:#fff;color:#a3121f;border-radius:12px;padding:10px 14px;font-weight:800;text-align:center;overflow-wrap:anywhere}
 .bar{height:18px;border-radius:9px;background:var(--deep);overflow:hidden}.bar i{display:block;height:100%;background:var(--sun);transition:width .4s}
-.meter p{display:flex;justify-content:space-between;font-weight:700;margin-top:4px}.meter b{font:400 24px/1 Lalezar,sans-serif}
+.pot{display:flex;flex-direction:column;align-items:center;margin-top:6px;color:var(--ink)}.pot b{font:400 84px/.95 Lalezar,sans-serif;color:var(--blue)}.pot span{font-weight:800}.q .bar{background:#d5dcf5;margin-top:8px}
 .board button:disabled{opacity:1}.board.tap li>*{min-height:48px;padding:3px 14px}.board{gap:6px;padding:10px}
 .q{padding:14px 16px}.list{display:grid;gap:8px}.list .link{text-align:start}summary{cursor:pointer;min-height:32px}details[open]>summary{margin-bottom:10px}details>*+*{margin-top:8px}
 </style></head><body><main id="app"></main><div id="net" role="status" hidden>راني نعاود نتكونيكطا…</div>
 <script src="../shared/mqtt.min.js"></script><script src="../shared/net.js"></script><script src="../shared/qrcode.js"></script>
-<script src="questions.js"></script><script src="engine.js"></script>
-<script src="ui.js"></script>
+<script src="questions.js?v=4"></script><script src="engine.js?v=4"></script>
+<script src="ui.js?v=4"></script>
 </body></html>

@@ -1,23 +1,26 @@
 // قواعد اللعبة، بلا شاشة وبلا شبكة. هاتف المنشط وحدو يشغلها.
 // كل لاعب جواب واحد. وصلو للمعدل: النقاط تاعهم. ما وصلوش: الفريق الآخر عندو فرصة وحدة يسرق.
-const CFG={names:['فريق A','فريق B'],players:[4,4],rounds:5,total:100,thr:70,pct:[25,20,15,12,10,8,6,4]};
-const int=(x,lo,hi,d)=>{x=Math.round(Number(x));return Number.isFinite(x)?Math.min(hi,Math.max(lo,x)):d};
-function cleanCfg(c){
-  const out={names:[0,1].map(t=>String(c.names[t]).trim().slice(0,18)||CFG.names[t]),players:[0,1].map(t=>int(c.players[t],1,12,4)),
-    rounds:int(c.rounds,1,10,5),total:int(c.total,10,1000,100),thr:int(c.thr,1,100,70),pct:c.pct.map(p=>int(p,0,100,0))};
-  if(out.names[0]===out.names[1])out.names[1]+=' 2';
-  return out;
-}
-const pctOk=p=>p.length===8&&p.every(x=>x>0)&&p.reduce((a,b)=>a+b)===100;
-// سؤال فيه أقل من 8 أجوبة: نفس النسب، مكبرة باش المجموع يبقى كامل
-function points(cfg,n){
-  const w=cfg.pct.slice(0,n),sum=w.reduce((a,b)=>a+b),raw=w.map(x=>x/sum*cfg.total),out=raw.map(Math.floor);
-  let rest=cfg.total-out.reduce((a,b)=>a+b);
+// نقسمو total على n أجوبة، والأوزان من الأشهر للأقل
+function share(w,total){
+  const sum=w.reduce((a,b)=>a+b),raw=w.map(x=>x/sum*total),out=raw.map(Math.floor),rest=total-out.reduce((a,b)=>a+b);
   raw.map((x,i)=>[x-out[i],i]).sort((a,b)=>b[0]-a[0]||a[1]-b[1]).slice(0,rest).forEach(([,i])=>out[i]++);
   return out;
 }
+// الأجوبة في اللوحة = عدد اللاعبين + 1. الأسئلة فيها 8 أجوبة، يعني 7 لاعبين على الأكثر.
+const defPct=players=>share([25,20,15,12,10,8,6,4].slice(0,players+1),100);
+const CFG={names:['فريق A','فريق B'],players:4,rounds:5,total:100,thr:70,pct:defPct(4)};
+const int=(x,lo,hi,d)=>{x=Math.round(Number(x));return Number.isFinite(x)?Math.min(hi,Math.max(lo,x)):d};
+const pctOk=p=>Array.isArray(p)&&p.every(x=>x>0)&&p.reduce((a,b)=>a+b,0)===100;
+function cleanCfg(c){
+  const players=int(c.players,2,7,4),out={names:[0,1].map(t=>String(c.names[t]).trim().slice(0,18)||CFG.names[t]),players,
+    rounds:int(c.rounds,1,10,5),total:int(c.total,10,1000,100),thr:int(c.thr,1,100,70),pct:pctOk(c.pct)&&c.pct.length===players+1?c.pct:defPct(players)};
+  if(out.names[0]===out.names[1])out.names[1]+=' 2';
+  return out;
+}
+// سؤال فيه أجوبة أقل من اللوحة: نفس النسب، مكبرة باش المجموع يبقى كامل
+const points=(cfg,n)=>share(cfg.pct.slice(0,n),cfg.total);
 const bank=S=>[...QUESTIONS,...S.mine];
-const cur=S=>bank(S)[S.q], pts=S=>points(S.cfg,cur(S)[1].length);
+const cur=S=>{const[q,a]=bank(S)[S.q];return[q,a.slice(0,S.cfg.players+1)]}, pts=S=>points(S.cfg,cur(S)[1].length);
 const goal=S=>S.cfg.total*S.cfg.thr/100;
 const pot=S=>pts(S).reduce((a,p,i)=>a+(S.open[i]?p:0),0);
 const FIELDS=['ph','round','had','q','used','turn','open','guess','score','win','gain','show'];
@@ -25,7 +28,7 @@ const newRoom=(codes,hostCode,ep=1)=>({ph:'setup',ep,codes,hostCode,phones:{},de
 const snap=S=>{S.hist=[...S.hist,JSON.stringify(Object.fromEntries(FIELDS.map(f=>[f,S[f]])))].slice(-12)};
 function settle(S,win,gain){S.ph='result';S.win=win;S.gain=gain;S.score[win]+=gain;S.show=false}
 function count(S){ // كي يكملو كامل اللاعبين
-  if(S.guess<S.cfg.players[S.turn]&&!S.open.every(Boolean))return;
+  if(S.guess<S.cfg.players&&!S.open.every(Boolean))return;
   if(pot(S)>=goal(S)||S.open.every(Boolean))settle(S,S.turn,pot(S));else S.ph='steal';
 }
 const act={
@@ -62,10 +65,10 @@ function draw(S,rnd){
 function view(S,t){
   const v={ph:S.ph,round:S.round,rounds:S.cfg.rounds,names:S.cfg.names,score:S.score};
   if(['answer','steal','result'].includes(S.ph)){
-    Object.assign(v,{turn:S.turn,guess:S.guess,players:S.cfg.players[S.turn],pot:pot(S),goal:goal(S),win:S.win,gain:S.gain});
+    Object.assign(v,{turn:S.turn,guess:S.guess,players:S.cfg.players,pot:pot(S),goal:goal(S),win:S.win,gain:S.gain});
     if(S.ph!=='answer'||t===S.turn){v.q=cur(S)[0];const p=pts(S);
       v.board=cur(S)[1].map((a,i)=>({p:p[i],open:S.open[i],a:S.open[i]||S.ph==='result'&&S.show?a:null}))}
   }
   return v;
 }
-if(typeof module!=='undefined')module.exports={CFG,act,newRoom,view,points,pot,cleanCfg,pctOk,bank};
+if(typeof module!=='undefined')module.exports={CFG,defPct,cur,act,newRoom,view,points,pot,cleanCfg,pctOk,bank};

@@ -13,7 +13,8 @@ document.addEventListener('pointerdown',awake,{once:true});
 const rnd=n=>Array.from(crypto.getRandomValues(new Uint32Array(n)),x=>x%10).join('');
 
 /* ---------- الحالة ---------- */
-let room=/^#r=([a-z0-9]{12})$/.exec(location.hash)?.[1]||null;
+const SOLO=!globalThis.Net; // صفحات Claude ما تربطش الهواتف: هاتف واحد عند المنشط
+let room=SOLO?'solo':/^#r=([a-z0-9]{12})$/.exec(location.hash)?.[1]||null;
 let S=null;              // عند المنشط برك
 let v=null, m=null;      // عند الفريق: واش يشوف، وآخر رسالة من المنشط
 let team=null, net=null, note='', want=null, page='', bk=null, was=null, lastKey='', lastAt='', prev=null;
@@ -37,6 +38,7 @@ async function publish(){ // ep: كل مرة لوحة المنشط تنفتح ف
   if(dirty&&!sealing){sealing=true;dirty=false;try{bk=await seal()}finally{sealing=false}}
 }
 async function open(asHost){
+  if(SOLO)return;
   net?.close();net=null;
   if(!globalThis.Net||!isSecureContext){netbar.hidden=false;netbar.textContent='هذا الموقع ما يقدرش يربط الهواتف';return}
   net=await Net.open({room,host:asHost,onMsg:x=>asHost?fromTeam(x):fromHost(x),onStatus:n=>{netbar.hidden=n>0;if(n)asHost?S?publish():ask():hi()}});
@@ -81,7 +83,7 @@ async function recover(x){
 }
 function become(s){hostTry=null;note='';page='';v=null;team=null;s.ep++;S=s;dirty=true;tab.set('role','host'+room);if(net)publish();push()}
 function hostEnter(code){
-  const h=store.get('host');
+  const h=store.get('host4');
   if(h?.room===room&&h.S.hostCode===code){become(h.S);open(true);return}
   hostTry={code,end:Date.now()+12000};note='راني نحوس على اللعبة…';paint();open(true);
 }
@@ -90,8 +92,8 @@ function hostEnter(code){
 const btn=(d,t,c='btn',x='')=>`<button class="${c}" data-do="${d}" ${x}>${t}</button>`;
 const tag=(t,n)=>`<i class="tag g${t}">${esc(n[t])}</i>`;
 const score=(x,turn)=>`<div class="score">${[0,1].map(t=>`<div${turn===t?' class="turn"':''}><span>${esc(x.names[t])}</span><b>${x.score[t]}</b></div>`).join('')}</div>`;
-const quest=(x,text)=>`<div class="q"><small>الجولة ${x.round} من ${x.rounds}</small><h2>${esc(text)}</h2></div>`;
-const meter=x=>`<div class="meter"><div class="bar" role="img" aria-label="${x.pot} نقطة، والمعدل ${x.goal}"><i style="width:${Math.min(100,x.pot/x.goal*100)}%"></i></div><p><span>جمعو <b>${x.pot}</b> من ${Math.ceil(x.goal)}</span><span>${x.ph==='answer'?`بقاو <b>${x.players-x.guess}</b> أجوبة`:''}</span></p></div>`;
+const quest=(x,text)=>`<div class="q"><small>الجولة ${x.round} من ${x.rounds}</small><h2>${esc(text)}</h2>${x.ph==='pick'?'':pot4(x)}</div>`;
+const pot4=x=>`<div class="pot"><b>${x.ph==='result'?x.gain:x.pot}</b><span>${x.ph==='answer'?`نقطة من ${Math.ceil(x.goal)}، بقاو ${x.players-x.guess} أجوبة`:x.ph==='steal'?'نقطة للسرقة':'نقطة'}</span></div>${x.ph==='answer'?`<div class="bar" aria-hidden="true"><i style="width:${Math.min(100,x.pot/x.goal*100)}%"></i></div>`:''}`;
 const board=(x,full)=>`<ol class="board${full?' tap':''}">${x.board.map((b,i)=>{
   const text=full?full[i]:b.a, inner=`<em>${i+1}</em><span>${text===null?'':esc(text)}</span><b>${b.p}</b>`;
   return`<li class="${b.open?'on':text===null?'':'late'}${was&&b.open&&!was[i]?' new':''}">${full?btn('slot',inner,'',`data-i="${i}"${b.open?' disabled':''}`):`<div>${inner}</div>`}</li>`}).join('')}</ol>`;
@@ -103,25 +105,27 @@ const alert=()=>note?`<p class="note" role="alert">${note}</p>`:'';
 /* ---------- شاشات المنشط ---------- */
 const phones=()=>[0,1].map(t=>{const p=Object.entries(S.phones).filter(([,p])=>p.team===t);return`<div class="box g${t}"><div class="send"><b>${esc(S.cfg.names[t])}</b><span>الرمز <strong class="pin">${S.codes[t]}</strong></span></div>${p.map(([id,x])=>`<div class="send"><span>هاتف ${x.k}، ${live(id)?'متصل':'ماشي متصل'}</span>${btn('kick','خرجو','link',`data-id="${esc(id)}"`)}</div>`).join('')||'<p>مازال حتى هاتف ما دخل</p>'}</div>`}).join('');
 const panel=()=>`<details class="box" id="panel"><summary><b>الهواتف والرموز</b></summary>${phones()}<p>كي تخرج هاتف، رمز الفريق يتبدل.</p><p>رمز المنشط: <strong class="pin">${S.hostCode}</strong></p>${btn('share','ابعث الرابط','link')}</details>`;
-const tools=()=>`<div class="row">${S.hist.length?btn('undo','رجع خطوة','link'):''}</div>${panel()}`;
+const tools=()=>`<div class="row">${S.hist.length?btn('undo','رجع خطوة','link'):''}${SOLO&&['answer','steal','result'].includes(S.ph)?btn('face','وري اللوحة للفرق','link'):''}</div>${SOLO?'':panel()}`;
+const faceTeam=()=>S.ph==='steal'?1-S.turn:S.turn;
 const field=(id,label,val,x='')=>`<label for="${id}">${label}<input class="field" id="${id}" value="${esc(val)}" ${x}></label>`;
 const num=(id,label,val,lo,hi)=>field(id,label,val,`type="number" inputmode="numeric" min="${lo}" max="${hi}" required`);
+const pcts=p=>p.map((p,i)=>num('c'+i,`الجواب ${i+1}`,p,1,100)).join('');
 const H={
 setup:()=>{const c=S.cfg;return`<h1 class="mid">إعدادات اللعبة</h1><form id="setup">
-<div class="two">${[0,1].map(t=>`<div class="box g${t}">${field('n'+t,`اسم الفريق ${'AB'[t]}`,c.names[t],'maxlength="18" autocomplete="off" required')}${num('p'+t,'عدد اللاعبين',c.players[t],1,12)}</div>`).join('')}</div>
-<div class="box"><div class="two">${num('rounds','الجولات',c.rounds,1,10)}${num('thr','المعدل %',c.thr,1,100)}</div>${num('total','مجموع نقاط السؤال',c.total,10,1000)}<p>كل لاعب عندو جواب واحد. إذا جمعو ${c.thr}% ولا أكثر، يربحو السؤال.</p></div>
-<details class="box" id="dpct"><summary><b>تقسيم النقاط على الأجوبة</b></summary><p>بالنسبة المئوية، من الجواب الأشهر للأقل شهرة.</p><div class="four">${c.pct.map((p,i)=>num('c'+i,`الجواب ${i+1}`,p,1,100)).join('')}</div><p id="sum" role="status"></p>${btn('pct','رجع التقسيم الأصلي','link','type="button"')}</details>
+<div class="two">${[0,1].map(t=>`<div class="box g${t}">${field('n'+t,`اسم الفريق ${'AB'[t]}`,c.names[t],'maxlength="18" autocomplete="off" required')}</div>`).join('')}</div>
+<div class="box">${num('players','عدد اللاعبين في كل فريق',c.players,2,7)}<p id="slots" role="status"></p><div class="two">${num('rounds','الجولات',c.rounds,1,10)}${num('thr','المعدل %',c.thr,1,100)}</div>${num('total','مجموع نقاط السؤال',c.total,10,1000)}<p>إذا وصل الفريق للمعدل، يربح السؤال.</p></div>
+<details class="box" id="dpct"><summary><b>تقسيم النقاط على الأجوبة</b></summary><p>بالنسبة المئوية، من الجواب الأشهر للأقل شهرة.</p><div class="four" id="pcts">${pcts(c.pct)}</div><p id="sum" role="status"></p>${btn('pct','رجع التقسيم الأصلي','link','type="button"')}</details>
 <details class="box" id="dmine"><summary><b>أسئلتي (${S.mine.length})</b></summary><p>يخرجو هوما الأولين في اللعبة.</p>${S.mine.map((q,i)=>`<div class="send"><span>${esc(q[0])}، ${q[1].length} أجوبة</span>${btn('del','نحي','link',`type="button" data-i="${i}"`)}</div>`).join('')}
 <label for="mq">السؤال<input class="field" id="mq" maxlength="90" autocomplete="off"></label><label for="ma">الأجوبة، كل جواب في سطر، من الأشهر للأقل<textarea class="field" id="ma" rows="6" maxlength="500"></textarea></label>${btn('add','زيد السؤال','link','type="button"')}<p id="madd" role="alert"></p></details>
 <button class="btn">كمل</button></form>`},
 lobby:()=>`<div class="center stack"><h1 class="mid">دخلو الفرق</h1><p>ابعث نفس الرابط للفريقين، ومد كل فريق رمزو برك.</p><div class="qr">${qr()}</div>${btn('share','ابعث الرابط')}</div>${phones()}
 <div class="box"><p>رمز المنشط: <strong class="pin">${S.hostCode}</strong></p><p>خليه عندك برك. إذا بدلت الهاتف، ترجع بيه للوحة.</p></div>${btn('begin','ابدا اللعبة')}<div class="row">${btn('back','الإعدادات','link')}</div>`,
-pick:x=>`${score(x)}${quest(x,cur(S)[0])}<p>أنت برك تشوف السؤال. لمن تبعثو؟</p><div class="two">${[0,1].map(t=>btn('send',S.had[t]?`${esc(x.names[t])} لعبو`:esc(x.names[t]),'btn g'+t,`data-t="${t}"${S.had[t]?' disabled':''}`)).join('')}</div>
+pick:x=>`${score(x)}${quest(x,cur(S)[0])}<p>${SOLO?'أنت برك تشد الهاتف. لمن تعطي السؤال؟':'أنت برك تشوف السؤال. لمن تبعثو؟'}</p><div class="two">${[0,1].map(t=>btn('send',S.had[t]?`${esc(x.names[t])} لعبو`:esc(x.names[t]),'btn g'+t,`data-t="${t}"${S.had[t]?' disabled':''}`)).join('')}</div>
 <div class="row">${btn('swap','سؤال آخر','link')}</div><details class="box" id="dl"><summary><b>اختار من القائمة</b></summary><div class="list">${bank(S).map((q,i)=>S.used.includes(i)||i===S.q?'':btn('choose',esc(q[0]),'link',`data-i="${i}"`)).join('')}</div></details>${tools()}`,
-answer:x=>`${score(x,x.turn)}${quest(x,cur(S)[0])}${meter(x)}<p>دور ${tag(x.turn,x.names)} كي يكون الجواب صحيح ولا قريب، اضغط عليه.</p>${board(x,cur(S)[1])}${btn('wrong','ماشي في القائمة','btn bad')}${tools()}`,
+answer:x=>`${score(x,x.turn)}${quest(x,cur(S)[0])}<p>دور ${tag(x.turn,x.names)} كي يكون الجواب صحيح ولا قريب، اضغط عليه.</p>${board(x,cur(S)[1])}${btn('wrong','ماشي في القائمة','btn bad')}${tools()}`,
 steal:x=>`${score(x,1-x.turn)}${quest(x,cur(S)[0])}${box('فرصة السرقة!',`${tag(1-x.turn,x.names)} عندهم جواب واحد. إذا صحيح، يدو ${x.pot} نقطة ونقاط جوابهم.`)}${board(x,cur(S)[1])}${btn('wrong','غلطو في السرقة','btn bad')}${tools()}`,
 result:x=>`${score(x)}${quest(x,cur(S)[0])}${result(x)}${btn('next',S.had[1-S.turn]&&S.round>=S.cfg.rounds?'شكون ربح؟':'السؤال الجاي')}${board(x,null)}${S.show?'':`<div class="row">${btn('show','اكشف كامل الأجوبة للفرق','link')}</div>`}${tools()}`,
-end:x=>`${end(x)}${btn('back','ماتش جديد بنفس الهواتف')}${tools()}`,
+end:x=>`${end(x)}${btn('back','ماتش جديد')}${tools()}`,
 };
 /* ---------- شاشات الفرق ---------- */
 const wait=x=>`${score(x)}<div class="center stack">${MIC}<h1 class="mid">${esc(x.names[team])}</h1>`;
@@ -129,16 +133,16 @@ const T={
 setup:x=>`${wait(x)}<p>راكم داخل. المنشط راه يحضر اللعبة.</p></div>`,
 lobby:x=>`${wait(x)}<p>راكم داخل. استناو المنشط يبدا.</p></div>`,
 pick:x=>`${wait(x)}<p>الجولة ${x.round} من ${x.rounds}. المنشط راه يختار السؤال.</p></div>`,
-answer:x=>x.turn===team?`${score(x,x.turn)}${quest(x,x.q)}${meter(x)}${board(x)}<p class="hint">دوركم! كل لاعب يقول جواب واحد للمنشط.</p>`
- :`${score(x,x.turn)}${box(`دور ${esc(x.names[x.turn])}`,'حضرو رواحكم. إذا ما وصلوش للمعدل، تقدرو تسرقو النقاط.')}${meter(x)}`,
+answer:x=>x.turn===team?`${score(x,x.turn)}${quest(x,x.q)}${board(x)}<p class="hint">دوركم! كل لاعب يقول جواب واحد للمنشط.</p>`
+ :`${score(x,x.turn)}${box(`دور ${esc(x.names[x.turn])}`,'حضرو رواحكم. إذا ما وصلوش للمعدل، تقدرو تسرقو النقاط.')}<div class="q">${pot4(x)}</div>`,
 steal:x=>`${score(x,1-x.turn)}${quest(x,x.q)}${x.turn===team?box('ما وصلتوش للمعدل',`${esc(x.names[1-team])} راهم يحاولو يسرقو ${x.pot} نقطة.`):box('تقدرو تسرقو!',`جواب واحد برك. إذا صحيح، تدو ${x.pot} نقطة ونقاط جوابكم.`)}${board(x)}`,
 result:x=>`${score(x)}${quest(x,x.q)}${result(x)}${board(x)}`,
 end,
 };
 const P={
 start:()=>`<div class="center stack">${MIC}<h1>أشهر الأجوبة</h1><p>خمنو واش يجاوبو أغلب الناس. الجواب الأشهر فيه نقاط كثر.</p></div>
-${btn('new','أنشئ لعبة، أنا المنشط')}${store.get('host')?btn('resume','كمل اللعبة اللي حبست','link'):''}
-<ol class="steps"><li>المنشط يبعث الرابط، وكل فريق يدخل برمزو.</li><li>كل لاعب يعطي جواب واحد. إذا وصل الفريق للمعدل، النقاط تاعو.</li><li>ما وصلوش؟ الفريق الآخر عندو فرصة وحدة باش يسرق السؤال.</li></ol><p class="small">ترتيب الأجوبة ونقاطها تقدير تاعنا، ماشي سبر آراء حقيقي.</p>`,
+${btn('new',SOLO?'ابدا لعبة، أنا المنشط':'أنشئ لعبة، أنا المنشط')}${store.get('host4')?btn('resume','كمل اللعبة اللي حبست','link'):''}
+<ol class="steps"><li>${SOLO?'المنشط يشد الهاتف، يقرا السؤال بالصوت، ويوري اللوحة للفرق.':'المنشط يبعث الرابط، وكل فريق يدخل برمزو.'}</li><li>كل لاعب يعطي جواب واحد. إذا وصل الفريق للمعدل، النقاط تاعو.</li><li>ما وصلوش؟ الفريق الآخر عندو فرصة وحدة باش يسرق السؤال.</li></ol><p class="small">ترتيب الأجوبة ونقاطها تقدير تاعنا، ماشي سبر آراء حقيقي.</p>`,
 who:()=>{const n=m?.names||CFG.names;return`<div class="center stack">${MIC}<h1>أشهر الأجوبة</h1><p>شكون نتوما؟</p></div>${[0,1].map(t=>btn('team',esc(n[t]),'btn g'+t,`data-t="${t}"`)).join('')}${btn('hostgate','أنا المنشط','link')}${alert()}`},
 code:()=>`<div class="center stack">${MIC}<h1 class="mid">${team===null?'المنشط':esc((m?.names||CFG.names)[team])}</h1></div><form id="code"><label for="pin">${team===null?'اكتب رمز المنشط':'اكتبو الرمز اللي عطاهولكم المنشط'}<input class="field pinput" id="pin" inputmode="numeric" maxlength="6" autocomplete="off" required></label><button class="btn"${want||hostTry?' disabled':''}>${want||hostTry?'استنى…':'ادخل'}</button></form>${alert()}${btn('leave','رجوع','link')}`,
 moved:()=>`${box('اللوحة انفتحت في بلاصة أخرى','هذي الشاشة حبست باش ما يكونش زوج منشطين.')}${btn('reload','رجوع للبداية')}`,
@@ -148,16 +152,19 @@ function qr(){if(qrFor!==room&&globalThis.qrcode){const q=qrcode(0,'M');q.addDat
 
 /* ---------- الرسم ---------- */
 function paint(){
-  const x=S?view(S,S.turn):v, name=x?x.ph:page||(!room?'start':team!==null?'code':'who');
+  const x=S?view(S,S.turn):v, name=x?x.ph:page||(SOLO||!room?'start':team!==null?'code':'who');
   // ما نعاودوش الرسم إذا ما تبدل والو، باش الكتابة ما تتمحاش
-  const k=JSON.stringify([!!S,name,team,x,note,m?.names,!!want,!!hostTry,S&&name!=='setup'?[S.q,S.phones,S.codes,Object.keys(S.phones).map(live)]:0,S?.mine]);
+  const face=SOLO&&S?.face&&x.board, side=face?faceTeam():team;
+  const k=JSON.stringify([!!S,face,name,team,x,note,m?.names,!!want,!!hostTry,S&&name!=='setup'?[S.q,S.phones,S.codes,Object.keys(S.phones).map(live)]:0,S?.mine]);
   if(k===lastKey)return;lastKey=k;
-  const at=name+(x?x.round:''),same=at===lastAt,f=document.activeElement?.id;
+  const at=name+!!face+(x?x.round:''),same=at===lastAt,f=document.activeElement?.id;
   const keep=[...app.querySelectorAll('input,textarea')].map(e=>[e.id,e.value]),opened=[...app.querySelectorAll('details[open]')].map(e=>e.id);
   was=prev?.board&&x?.board&&prev.q===x.q?prev.board.map(b=>b.open):null;
-  document.body.className=S||team===null?'':'t'+team;
-  app.innerHTML=x?(S?H:T)[name](x):P[name]();
-  if(same){for(const[id,val]of keep){const e=$(id);if(e)e.value=val}for(const id of opened)if($(id))$(id).open=true;if(f)$(f)?.focus()}else scrollTo(0,0);
+  document.body.className=face||!S&&team!==null?'t'+side:'';
+  if(face){team=side;app.innerHTML=T[name](x)+btn('face','رجعو الهاتف للمنشط');team=null}
+  else app.innerHTML=x?(S?H:T)[name](x):P[name]();
+  const refill=()=>{for(const[id,val]of keep){const e=$(id);if(e)e.value=val}};
+  if(same){refill();if(name==='setup'&&S){resize();refill()}for(const id of opened)if($(id))$(id).open=true;if(f)$(f)?.focus()}else scrollTo(0,0);
   if(name==='setup'&&S)sum();
   if(x&&prev){const n=y=>y.board?y.board.filter(b=>b.open).length:0;
     if(x.board&&prev.q===x.q&&n(x)>n(prev)){beep(660);beep(990,.25,.12)}
@@ -165,20 +172,23 @@ function paint(){
     if(x.ph==='end'&&prev.ph!=='end')[523,659,784,1046].forEach((h,i)=>beep(h,.3,i*.15))}
   prev=x;lastAt=at;
 }
-function push(){store.set('host',{room,S});dirty=true;publish();paint()}
+function push(){store.set('host4',{room,S});dirty=true;publish();paint()}
 const run=(name,...a)=>{act[name](S,...a);push()};
-const readCfg=()=>({names:[$('n0').value,$('n1').value],players:[$('p0').value,$('p1').value],rounds:$('rounds').value,total:$('total').value,thr:$('thr').value,pct:CFG.pct.map((_,i)=>Number($('c'+i).value))});
-function sum(){const p=readCfg().pct,t=p.reduce((a,b)=>a+b,0),e=$('sum');e.textContent=pctOk(p)?'المجموع 100%':`المجموع ${t}%. لازم يكون 100%، وكل جواب أكثر من 0.`;return pctOk(p)}
+const readCfg=()=>({names:[$('n0').value,$('n1').value],players:$('players').value,rounds:$('rounds').value,total:$('total').value,thr:$('thr').value,pct:[...$('pcts').querySelectorAll('input')].map(e=>Number(e.value))});
+const players=()=>cleanCfg(readCfg()).players;
+function resize(){const n=players();if($('pcts').querySelectorAll('input').length!==n+1)$('pcts').innerHTML=pcts(defPct(n));sum()}
+function sum(){const p=readCfg().pct,t=p.reduce((a,b)=>a+b,0),e=$('sum');$('slots').textContent=`كل لاعب عندو جواب واحد، واللوحة فيها ${players()+1} أجوبة.`;e.textContent=pctOk(p)?'المجموع 100%':`المجموع ${t}%. لازم يكون 100%، وكل جواب أكثر من 0.`;return pctOk(p)}
 
 const DO={
-  new(){room=Net.newRoom();S=newRoom([rnd(4),rnd(4)],rnd(6));while(S.codes[0]===S.codes[1])S.codes[1]=rnd(4);S.cfg=store.get('cfg')||CFG;S.mine=store.get('mine')||[];tab.set('role','host'+room);history.replaceState(null,'','#r='+room);push();open(true)},
-  resume(){const h=store.get('host');room=h.room;history.replaceState(null,'','#r='+room);become(h.S);open(true)},
+  new(){if(!SOLO)room=Net.newRoom();S=newRoom([rnd(4),rnd(4)],rnd(6));while(S.codes[0]===S.codes[1])S.codes[1]=rnd(4);S.cfg=cleanCfg(store.get('cfg')||CFG);S.mine=store.get('mine')||[];tab.set('role','host'+room);if(!SOLO)history.replaceState(null,'','#r='+room);push();open(true)},
+  resume(){const h=store.get('host4');room=h.room;if(!SOLO)history.replaceState(null,'','#r='+room);become(h.S);open(true)},
   async share(d,b){const u=link();try{if(navigator.share)await navigator.share({text:'أشهر الأجوبة: ادخلو من هنا، والرمز عند المنشط',url:u});else{await navigator.clipboard.writeText(u);b.textContent='تنسخ الرابط'}}catch(x){if(x.name!=='AbortError'){b.insertAdjacentHTML('afterend',`<p class="note" dir="ltr">${esc(u)}</p>`)}}},
   kick(d){const p=S.phones[d.id];if(!p)return;delete S.phones[d.id];let c;do c=rnd(4);while(S.codes.includes(c));S.codes[p.team]=c;push()},
+  face(){S.face=!S.face;push()},
   begin(){act.begin(S,store.get('seen')||[]);push()},
-  send(d){store.set('seen',[...(store.get('seen')||[]).filter(q=>q!==cur(S)[0]),cur(S)[0]].slice(-Math.floor(QUESTIONS.length*.7)));run('send',+d.t)},
+  send(d){S.face=false;store.set('seen',[...(store.get('seen')||[]).filter(q=>q!==cur(S)[0]),cur(S)[0]].slice(-Math.floor(QUESTIONS.length*.7)));run('send',+d.t)},
   slot(d){run('slot',+d.i)}, choose(d){run('choose',+d.i)},
-  pct(){CFG.pct.forEach((p,i)=>$('c'+i).value=p);sum()},
+  pct(){$('pcts').innerHTML=pcts(defPct(players()));sum()},
   add(){const q=$('mq').value.trim(),a=[...new Set($('ma').value.split('\n').map(x=>x.trim().slice(0,40)).filter(Boolean))].slice(0,8);
     if(!q||a.length<3){$('madd').textContent='لازم سؤال و3 أجوبة على الأقل.';return}
     S.mine=[...S.mine,[q,a]];store.set('mine',S.mine);$('mq').value=$('ma').value='';push()},
@@ -189,13 +199,13 @@ const DO={
   reload(){tab.set('role','');location.reload()},
 };
 app.addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(!b)return;const d=b.dataset;DO[d.do]?DO[d.do](d,b):run(d.do)});
-app.addEventListener('input',e=>{if(/^c\d$/.test(e.target.id))sum()});
+app.addEventListener('input',e=>{if(e.target.id==='players'&&e.target.value)resize();if(/^c\d$/.test(e.target.id))sum()});
 app.addEventListener('submit',e=>{e.preventDefault();
-  if(e.target.id==='setup'){if(!sum()){$('dpct').open=true;$('c0').focus();return}const c=cleanCfg(readCfg());store.set('cfg',c);run('setup',c,S.mine)}
+  if(e.target.id==='setup'){if(!sum()){$('dpct').open=true;$('c0').focus();return}const c=cleanCfg(readCfg());store.set('cfg',c);run('setup',c,S.mine);if(SOLO)DO.begin()}
   else{const code=digits($('pin').value);if(!code)return;if(team===null)hostEnter(code);else{note='';want={code,a:rnd(8)};hi();paint()}}});
 
 /* ---------- البداية ---------- */
-const role=tab.get('role')||'', h0=store.get('host');
+const role=tab.get('role')||'', h0=store.get('host4');
 if(room&&role==='host'+room&&h0?.room===room){become(h0.S);open(true)}
-else{if(room){if(role==='0'+room||role==='1'+room)team=+role[0];open(false)}paint()}
+else{if(room&&!SOLO){if(role==='0'+room||role==='1'+room)team=+role[0];open(false)}paint()}
 }
