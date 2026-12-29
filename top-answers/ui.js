@@ -207,7 +207,7 @@ function paint(){
     if(x.jk.flat().length>prev.jk.flat().length)sfx('joker');
     if(S&&x.ask&&!prev.ask)sfx('ask');
     if(['answer','steal'].includes(prev.ph)&&['answer','steal','result'].includes(x.ph)&&x.turn===prev.turn){
-      if(x.pot>prev.pot){sfx('right');wait=1.1}
+      if(x.pot>prev.pot){sfx('right');wait=1.6}
       else if(x.guess>prev.guess||prev.ph==='steal'&&x.ph==='result'&&x.joker?.k!=='lock'){sfx('wrong');wait=2;if(!S)try{navigator.vibrate?.(300)}catch{}}
       if(x.ph==='result'&&x.gain)sfx('win',wait);
     }
