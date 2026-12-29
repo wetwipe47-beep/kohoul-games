@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <title>أشهر الأجوبة</title>
-<meta name="claude:search" content="A party quiz in Algerian Arabic for two teams and a host. Each funny everyday question goes to one team, which calls out guesses while the host opens the matching slots on a ranked board of four to seven answers; more popular answers earn more points, and three misses end the turn. Blue stage with a big microphone, red and green teams. Similar to Family Feud, لعبة أشهر الأجوبة.">
+<meta name="claude:search" content="A party quiz in Algerian Arabic for two teams and a host. Each funny everyday question goes to one team, one guess per player, while the host opens the matching slots on a ranked board of eight answers; more popular answers earn more points, and the other team gets one chance to steal the points. Blue stage with a big microphone, red and green teams. Similar to Family Feud, لعبة أشهر الأجوبة.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&family=Tajawal:wght@500;700;800&display=swap">
 <style>
@@ -48,8 +48,20 @@ form{display:grid;gap:12px}
 .row{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
 #net{position:fixed;inset:auto 0 0;background:var(--ink);color:#fff;text-align:center;padding:8px;font-weight:700;z-index:3}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+.mid{font-size:40px}.stack{display:grid;gap:12px;justify-items:center}.stack>.box{width:100%}p.big{font-size:32px}.small{text-align:center;font-size:15px}
+.box.g0,.btn.g0{background:var(--t0);color:#fff}.box.g1,.btn.g1{background:var(--t1);color:#fff}.btn:disabled{opacity:.5;cursor:default}
+.t0 .btn.g0,.t1 .btn.g1{border:3px solid #fff}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.four{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.four .field{padding:6px}
+label{display:grid;gap:4px;font-weight:700}textarea.field{resize:vertical;font-size:17px}
+.pin{font:400 28px/1 Lalezar,sans-serif;letter-spacing:.08em;direction:ltr;display:inline-block}.pinput{font-size:36px;text-align:center;direction:ltr;letter-spacing:.2em}
+.qr{background:#fff;border-radius:18px;padding:6px;width:min(52vw,200px)}.qr svg{display:block;width:100%;height:auto}
+.note{background:#fff;color:#a3121f;border-radius:12px;padding:10px 14px;font-weight:800;text-align:center;overflow-wrap:anywhere}
+.bar{height:18px;border-radius:9px;background:var(--deep);overflow:hidden}.bar i{display:block;height:100%;background:var(--sun);transition:width .4s}
+.meter p{display:flex;justify-content:space-between;font-weight:700;margin-top:4px}.meter b{font:400 24px/1 Lalezar,sans-serif}
+.board button:disabled{opacity:1}.board.tap li>*{min-height:48px;padding:3px 14px}.board{gap:6px;padding:10px}
+.q{padding:14px 16px}.list{display:grid;gap:8px}.list .link{text-align:start}summary{cursor:pointer;min-height:32px}details[open]>summary{margin-bottom:10px}details>*+*{margin-top:8px}
 </style></head><body><main id="app"></main><div id="net" role="status" hidden>راني نعاود نتكونيكطا…</div>
-<script src="../shared/mqtt.min.js"></script><script src="../shared/net.js"></script>
+<script src="../shared/mqtt.min.js"></script><script src="../shared/net.js"></script><script src="../shared/qrcode.js"></script>
 <script src="questions.js"></script><script src="engine.js"></script>
 <script src="ui.js"></script>
 </body></html>

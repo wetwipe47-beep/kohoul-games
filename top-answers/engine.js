@@ -1,30 +1,71 @@
-// منطق اللعبة، بلا شاشة وبلا شبكة. هاتف المنشط وحدو يشغلو.
-// كل سؤال لفريق واحد: يقولو أجوبة بالصوت، والمنشط يفتح الخانة ولا يحسب غلطة.
-const ROUNDS=4, TURNS=ROUNDS*2, MAXX=3;
-// كل سؤال فيه 100 نقطة، باش الفرق يتعادلو مهما كان عدد الأجوبة
-const PTS={4:[40,30,20,10],5:[35,25,20,12,8],6:[30,24,18,13,9,6],7:[28,22,17,13,9,7,4]};
-const newGame=(order,names=['',''])=>({ph:names[0]&&names[1]?'ready':'lobby',n:0,order,names,score:[0,0],open:[],x:0});
-const cur=S=>QUESTIONS[S.order[S.n]], round=S=>Math.floor(S.n/2)+1, mult=S=>round(S)===ROUNDS?2:1;
-const pts=S=>PTS[cur(S)[1].length].map(p=>p*mult(S));
+// قواعد اللعبة، بلا شاشة وبلا شبكة. هاتف المنشط وحدو يشغلها.
+// كل لاعب جواب واحد. وصلو للمعدل: النقاط تاعهم. ما وصلوش: الفريق الآخر عندو فرصة وحدة يسرق.
+const CFG={names:['فريق A','فريق B'],players:[4,4],rounds:5,total:100,thr:70,pct:[25,20,15,12,10,8,6,4]};
+const int=(x,lo,hi,d)=>{x=Math.round(Number(x));return Number.isFinite(x)?Math.min(hi,Math.max(lo,x)):d};
+function cleanCfg(c){
+  const out={names:[0,1].map(t=>String(c.names[t]).trim().slice(0,18)||CFG.names[t]),players:[0,1].map(t=>int(c.players[t],1,12,4)),
+    rounds:int(c.rounds,1,10,5),total:int(c.total,10,1000,100),thr:int(c.thr,1,100,70),pct:c.pct.map(p=>int(p,0,100,0))};
+  if(out.names[0]===out.names[1])out.names[1]+=' 2';
+  return out;
+}
+const pctOk=p=>p.length===8&&p.every(x=>x>0)&&p.reduce((a,b)=>a+b)===100;
+// سؤال فيه أقل من 8 أجوبة: نفس النسب، مكبرة باش المجموع يبقى كامل
+function points(cfg,n){
+  const w=cfg.pct.slice(0,n),sum=w.reduce((a,b)=>a+b),raw=w.map(x=>x/sum*cfg.total),out=raw.map(Math.floor);
+  let rest=cfg.total-out.reduce((a,b)=>a+b);
+  raw.map((x,i)=>[x-out[i],i]).sort((a,b)=>b[0]-a[0]||a[1]-b[1]).slice(0,rest).forEach(([,i])=>out[i]++);
+  return out;
+}
+const bank=S=>[...QUESTIONS,...S.mine];
+const cur=S=>bank(S)[S.q], pts=S=>points(S.cfg,cur(S)[1].length);
+const goal=S=>S.cfg.total*S.cfg.thr/100;
+const pot=S=>pts(S).reduce((a,p,i)=>a+(S.open[i]?p:0),0);
+const FIELDS=['ph','round','had','q','used','turn','open','guess','score','win','gain','show'];
+const newRoom=(codes,hostCode,ep=1)=>({ph:'setup',ep,codes,hostCode,phones:{},deny:null,cfg:CFG,mine:[],round:1,had:[false,false],q:0,used:[],turn:0,open:[],guess:0,score:[0,0],win:0,gain:0,show:false,hist:[]});
+const snap=S=>{S.hist=[...S.hist,JSON.stringify(Object.fromEntries(FIELDS.map(f=>[f,S[f]])))].slice(-12)};
+function settle(S,win,gain){S.ph='result';S.win=win;S.gain=gain;S.score[win]+=gain;S.show=false}
+function count(S){ // كي يكملو كامل اللاعبين
+  if(S.guess<S.cfg.players[S.turn]&&!S.open.every(Boolean))return;
+  if(pot(S)>=goal(S)||S.open.every(Boolean))settle(S,S.turn,pot(S));else S.ph='steal';
+}
 const act={
-  join(S,t,name){name=String(name).trim().slice(0,18);if(!name)return;S.names[t]=name;if(S.ph==='lobby'&&S.names[0]&&S.names[1])S.ph='ready'},
-  swap(S){if(S.ph==='ready'&&S.order.length>TURNS)S.order.push(...S.order.splice(S.n,1))},
-  start(S){if(S.ph==='ready'){S.ph='play';S.open=cur(S)[1].map(()=>false);S.x=0}},
-  // ضغطة ثانية ترجع الخانة، إذا المنشط غلط
-  slot(S,i){if(S.ph!=='play'||!(i in S.open)||(!S.open[i]&&S.x>=MAXX))return;
-    S.open[i]=!S.open[i];S.score[S.n%2]+=S.open[i]?pts(S)[i]:-pts(S)[i]},
-  wrong(S){if(S.ph==='play'&&S.x<MAXX)S.x++},
-  unwrong(S){if(S.ph==='play'&&S.x>0)S.x--},
-  finish(S){if(S.ph==='play')S.ph='done'},
-  next(S){if(S.ph!=='done')return;if(S.n>=TURNS-1)S.ph='end';else{S.n++;S.ph='ready'}},
+  setup(S,cfg,mine){if(S.ph!=='setup'||!pctOk(cfg.pct))return;S.cfg=cleanCfg(cfg);S.mine=mine;S.ph='lobby'},
+  back(S){if(S.ph==='lobby'||S.ph==='end')S.ph='setup'},
+  begin(S,seen=[],rnd=Math.random){if(S.ph!=='lobby')return;
+    S.round=1;S.had=[false,false];S.score=[0,0];S.used=[];S.hist=[];S.old=seen;S.q=draw(S,rnd);S.ph='pick'},
+  choose(S,q){if(S.ph==='pick'&&q in bank(S)&&!S.used.includes(q))S.q=q},
+  swap(S,rnd=Math.random){if(S.ph==='pick')S.q=draw(S,rnd)},
+  send(S,t){if(S.ph!=='pick'||S.had[t])return;snap(S);S.used.push(S.q);S.turn=t;S.open=cur(S)[1].map(()=>false);S.guess=0;S.ph='answer'},
+  slot(S,i){
+    if(!(i in S.open)||S.open[i])return;
+    if(S.ph==='answer'){snap(S);S.open[i]=true;S.guess++;count(S)}
+    else if(S.ph==='steal'){snap(S);S.open[i]=true;settle(S,1-S.turn,pot(S))}
+  },
+  wrong(S){
+    if(S.ph==='answer'){snap(S);S.guess++;count(S)}
+    else if(S.ph==='steal'){snap(S);settle(S,S.turn,pot(S))}
+  },
+  show(S){if(S.ph==='result')S.show=true},
+  next(S,rnd=Math.random){if(S.ph!=='result')return;snap(S);S.had[S.turn]=true;
+    if(S.had[0]&&S.had[1]){if(S.round>=S.cfg.rounds){S.ph='end';return}S.round++;S.had=[false,false]}
+    S.q=draw(S,rnd);S.ph='pick'},
+  undo(S){const h=S.hist.pop();if(h)Object.assign(S,JSON.parse(h))},
 };
-// واش يشوفو الفرق: الأجوبة المغلوقة ما تخرجش من هاتف المنشط
-function pub(S){
-  const v={ph:S.ph,n:S.n,round:round(S),turn:S.n%2,mult:mult(S),names:S.names,score:S.score};
-  if(S.ph==='play'||S.ph==='done'){
-    v.q=cur(S)[0];v.x=S.x;
-    v.board=cur(S)[1].map((a,i)=>({p:pts(S)[i],open:S.open[i],a:S.open[i]||S.ph==='done'?a:null}));
+// أسئلة المنشط هي الأولى، ومن بعد اللي ما تلعبوش من قبل
+function draw(S,rnd){
+  const free=bank(S).map((_,i)=>i).filter(i=>!S.used.includes(i)&&i!==S.q),old=S.old||[];
+  const first=free.filter(i=>i>=QUESTIONS.length),fresh=free.filter(i=>!old.includes(bank(S)[i][0]));
+  const from=first.length?first:fresh.length?fresh:free;
+  return from.length?from[Math.floor(rnd()*from.length)]:S.q;
+}
+// واش يشوف كل فريق. الأجوبة المغلوقة ما تخرجش من هاتف المنشط، وفريق ما يشوفش سؤال الآخر قبل السرقة.
+function view(S,t){
+  const v={ph:S.ph,round:S.round,rounds:S.cfg.rounds,names:S.cfg.names,score:S.score};
+  if(['answer','steal','result'].includes(S.ph)){
+    Object.assign(v,{turn:S.turn,guess:S.guess,players:S.cfg.players[S.turn],pot:pot(S),goal:goal(S),win:S.win,gain:S.gain});
+    if(S.ph!=='answer'||t===S.turn){v.q=cur(S)[0];const p=pts(S);
+      v.board=cur(S)[1].map((a,i)=>({p:p[i],open:S.open[i],a:S.open[i]||S.ph==='result'&&S.show?a:null}))}
   }
   return v;
 }
-if(typeof module!=='undefined')module.exports={newGame,act,pub,PTS,TURNS};
+if(typeof module!=='undefined')module.exports={CFG,act,newRoom,view,points,pot,cleanCfg,pctOk,bank};
