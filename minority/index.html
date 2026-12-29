@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<title>الأقلية تكسب</title>
+<meta name="claude:search" content="A party game in Algerian Arabic for 3 to 12 people on phones. Everyone secretly picks one of two options, and those who picked the less popular one score. Cartoon sheep on a green field split between orange and blue, live ranking and a winner screen. Minority game, black sheep, لعبة الأقلية.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&family=Tajawal:wght@500;700;800&display=swap">
+<style>
+:root{--grass:#8bd450;--deep:#3f8f2a;--ink:#16240f;--a:#ff8433;--b:#2a5cf0;--cream:#fffbea;--sun:#ffdd3c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color-scheme:light;background:var(--grass);color:var(--ink);font:500 17px/1.5 Tajawal,Tahoma,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,.big{font-family:Lalezar,Tajawal,Tahoma,sans-serif;font-weight:400;line-height:1.1;margin:0}
+h1{font-size:clamp(50px,15vw,80px)}h2{font-size:32px}p{margin:0}
+main{max-width:560px;min-height:100%;margin:auto;padding:18px 16px 28px;display:flex;flex-direction:column;gap:14px}
+button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:4px solid #fff;outline-offset:2px;box-shadow:0 0 0 8px var(--ink)}
+.btn{width:100%;min-height:58px;padding:8px 20px;border:0;border-radius:18px;background:var(--ink);color:var(--cream);font:400 25px/1.2 Lalezar,Tajawal,sans-serif;box-shadow:0 6px 0 #0004}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 #0004}.btn.alt{background:var(--cream);color:var(--ink)}.btn:disabled{opacity:.45}
+.center{text-align:center}
+.hero{width:min(100%,400px,52vh);margin:auto;display:block}
+.panel{background:var(--cream);border-radius:20px;padding:14px 16px}
+.steps{margin:0;padding-inline-start:36px;display:grid;gap:6px}.steps li::marker{font:400 20px Lalezar}
+label{font-weight:800}
+input{width:100%;min-height:54px;margin-top:4px;padding:6px 14px;border:4px solid var(--ink);border-radius:16px;background:#fff;font-size:20px;font-weight:700}
+.add{display:flex;gap:8px;align-items:end}.add label{flex:1}.add .btn{width:auto;min-height:54px}
+.flock{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;list-style:none;margin:0;padding:0}
+.flock li{position:relative;text-align:center;font-weight:800;line-height:1.2;overflow-wrap:anywhere}
+.flock svg{width:78px;display:block;margin:auto}
+.rm{position:absolute;top:-6px;inset-inline-start:0;width:44px;height:44px;border:0;background:none;font-size:22px;font-weight:800}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.seg button{min-height:50px;border:4px solid var(--ink);border-radius:14px;background:none;font-weight:800}.seg [aria-pressed=true]{background:var(--ink);color:var(--cream)}
+.qr{background:#fff;border-radius:20px;padding:14px;width:216px;margin:auto}.qr svg{display:block;width:100%;height:auto}
+.note{font-weight:700;text-align:center}
+/* vote and reveal: the field split in two */
+main.game{padding:0;max-width:none;height:100%;gap:0}
+.bar{display:flex;gap:14px;align-items:center;justify-content:space-between;padding:10px 16px;font-weight:800}
+.ask{padding:2px 16px 14px;text-align:center}.ask h2{font-size:clamp(27px,8vw,42px)}
+.clock{font:400 34px/1 Lalezar;min-width:62px;text-align:center;background:var(--ink);color:var(--cream);border-radius:14px;padding:8px 6px 4px}.clock.hot{background:#d3200f}
+.half{flex:1 1 0;border:0;width:100%;color:var(--ink);background:var(--a);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;position:relative;overflow:hidden}
+.half+.half{background:var(--b);color:#fff}
+.half .big{font-size:clamp(34px,10vw,60px)}
+.half svg{width:74px}
+.pick .half{transition:flex-grow .25s}.pick .half.on{flex-grow:1.7;box-shadow:inset 0 0 0 9px var(--cream)}.pick .half.off{opacity:.55}
+.tag{background:var(--cream);color:var(--ink);border-radius:99px;padding:3px 16px;font-weight:800}
+.foot{padding:12px 16px 16px;display:grid;gap:10px;text-align:center;font-weight:800}
+.show{max-width:560px!important;margin:auto}
+.show .half{flex:none;min-height:150px;justify-content:start}.show .half.lost{filter:saturate(.45)}
+.show .half .big{font-size:29px}.show .flock{width:100%;display:flex;flex-wrap:wrap;justify-content:center}.show .flock li{width:82px}
+.show .flock li{animation:walk .5s backwards;animation-delay:calc(var(--i)*.13s)}
+.win .flock svg{animation:hop .5s 1.4s 6 alternate ease-out}
+@keyframes walk{0%{transform:translateX(-60vw) rotate(-14deg)}}@keyframes hop{to{transform:translateY(-14px)}}
+.verdict{padding:14px 16px;text-align:center}.verdict .big{font-size:clamp(36px,11vw,54px)}
+.rank{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.rank li{display:grid;grid-template-columns:26px 44px minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:3px 10px;border-radius:14px;font-weight:800;text-align:start;overflow-wrap:anywhere}
+.rank li.me{background:var(--sun)}.rank svg{width:44px}.rank .pt{font:400 26px/1 Lalezar}.rank i{font-style:normal;direction:ltr;color:#1d7a1d}
+.champ{background:var(--sun);border-radius:28px;padding:18px 16px;text-align:center}.champ svg{width:min(46vw,190px)}.champ .big{font-size:clamp(44px,14vw,72px)}
+#off{position:fixed;inset:auto 0 0;background:#d3200f;color:#fff;font-weight:800;text-align:center;padding:10px;z-index:9}
+#off[hidden]{display:none}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body><main id="app"></main><div id="off" role="status" hidden></div>
+<script src="questions.js"></script>
+<script src="engine.js"></script>
+<script src="ui.js"></script>
+</body></html>

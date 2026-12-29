@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<title>أشهر الأجوبة</title>
+<meta name="claude:search" content="A party quiz in Algerian Arabic for two teams and a host. Each funny everyday question goes to one team, which calls out guesses while the host opens the matching slots on a ranked board of four to seven answers; more popular answers earn more points, and three misses end the turn. Blue stage with a big microphone, red and green teams. Similar to Family Feud, لعبة أشهر الأجوبة.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&family=Tajawal:wght@500;700;800&display=swap">
+<style>
+:root{--blue:#1a3fc4;--deep:#11298a;--sun:#ffd02e;--ink:#0d1538;--paper:#fff;--t0:#f0483e;--t1:#0f9d8a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color-scheme:light;background:var(--blue);color:#fff;font:500 17px/1.5 Tajawal,Tahoma,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+body.t0{background:var(--t0);--deep:#b52c24}body.t1{background:var(--t1);--deep:#0a6e61}
+h1,h2,.big{font-family:Lalezar,Tajawal,Tahoma,sans-serif;font-weight:400;line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(46px,14vw,72px)}h2{font-size:32px}p{margin:0}
+main{max-width:560px;min-height:100%;margin:auto;padding:16px 16px 32px;display:flex;flex-direction:column;gap:16px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:4px solid var(--ink);outline-offset:2px;box-shadow:0 0 0 7px #fff}
+.btn{width:100%;min-height:60px;padding:8px 20px;border:0;border-radius:18px;background:var(--sun);color:var(--ink);font:400 25px/1.2 Lalezar,Tajawal,sans-serif;box-shadow:0 6px 0 var(--ink)}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 var(--ink)}
+.link{min-height:44px;padding:4px 14px;background:none;border:2px solid currentColor;border-radius:12px;font-weight:700}
+.center{text-align:center;align-items:center}
+.hero{width:min(70vw,280px,40vh);display:block}
+.score{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:-16px -16px 0;background:var(--ink);padding:4px}
+.score div{padding:8px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:800;border-radius:10px}
+.score div:nth-child(1){background:var(--t0)}.score div:nth-child(2){background:var(--t1)}
+.score span{overflow-wrap:anywhere;line-height:1.15}.score b{font:400 34px/1 Lalezar,sans-serif}
+.q{background:var(--paper);color:var(--ink);border-radius:22px;padding:20px 18px;text-align:center;box-shadow:0 6px 0 var(--ink)}
+.q small{display:block;font-size:15px;font-weight:700;margin-bottom:4px}
+.q p{font-weight:800;margin-bottom:6px}
+.board{list-style:none;margin:0;padding:12px;background:var(--ink);border-radius:22px;display:grid;gap:8px}
+.board li>*{width:100%;min-height:54px;display:flex;align-items:center;gap:10px;padding:6px 14px;border:0;border-radius:12px;background:var(--deep);color:#fff;font-weight:800;font-size:19px;line-height:1.25;text-align:start}
+.board .late>*{background:#fff;color:var(--ink)}.board .on>*{background:var(--sun);color:var(--ink)}.board .new{animation:flip .5s}
+.board button:disabled{opacity:.6;cursor:default}
+@keyframes flip{0%{transform:rotateX(90deg)}60%{transform:rotateX(-14deg)}}
+.board span{flex:1;overflow-wrap:anywhere}.board b,.board em{font:400 26px/1 Lalezar,sans-serif}
+.xs{display:flex;justify-content:center;gap:12px}.xs svg{width:52px;height:52px;border-radius:12px;background:var(--deep)}.xs path{stroke:#fff;opacity:.25;stroke-width:8;stroke-linecap:round}.xs .on{background:#fff}.xs .on path{stroke:#d81e2c;opacity:1}
+.bad{position:sticky;bottom:14px;z-index:1;background:#d81e2c;color:#fff}
+.score .turn{box-shadow:inset 0 0 0 4px var(--sun)}
+.hint{text-align:center;font-weight:800;font-size:20px}
+.tag{font-style:normal;display:inline-block;flex:none;color:#fff;border-radius:8px;padding:2px 8px;font-size:15px;overflow-wrap:anywhere}.g0{background:var(--t0)}.g1{background:var(--t1)}
+.field{width:100%;min-height:56px;border:4px solid var(--ink);border-radius:14px;background:#fff;color:var(--ink);padding:6px 14px;font-size:20px;font-weight:700}
+form{display:grid;gap:12px}
+.box{background:var(--deep);border-radius:18px;padding:14px;display:grid;gap:10px}
+.send{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;font-weight:800}
+.steps{margin:0;padding:16px 36px 16px 16px;background:var(--deep);border-radius:18px;text-align:start;display:grid;gap:8px;width:100%}
+.steps li::marker{font:400 22px Lalezar;color:var(--sun)}
+.row{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+#net{position:fixed;inset:auto 0 0;background:var(--ink);color:#fff;text-align:center;padding:8px;font-weight:700;z-index:3}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body><main id="app"></main><div id="net" role="status" hidden>راني نعاود نتكونيكطا…</div>
+<script src="../shared/mqtt.min.js"></script><script src="../shared/net.js"></script>
+<script src="questions.js"></script><script src="engine.js"></script>
+<script src="ui.js"></script>
+</body></html>

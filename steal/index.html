@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>لعبة السرقة</title>
+<meta name="claude:search" content="لعبة جماعية بالعربية للشباب: فرق تجيب عن أسئلة، وكل جواب صحيح يفتح صندوقا فيه نقاط أو سرقة من الخصم أو قنبلة. رسوم كرتونية صفراء مع لص وصناديق كنز. Arabic party trivia game with treasure chests, stealing and bombs.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&family=Cairo:wght@600;800&display=swap">
+<style>
+:root{color-scheme:light;--ink:#1d1826;--sun:#ffcf24;--paper:#fff;--hot:#e4002b;--t0:#d81e3a;--t1:#1563d6;--t2:#7a2fd0;--t3:#0b7d6e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--sun);color:var(--ink);font:600 17px/1.5 Cairo,Tahoma,sans-serif;overflow-x:clip}
+#app{max-width:560px;min-height:100vh;min-height:100dvh;margin:auto;padding:14px 16px 24px;display:flex;flex-direction:column;gap:14px}
+h1,h2,.num,.big{font-family:Lalezar,Cairo,Tahoma,sans-serif;font-weight:400;line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:64px;text-align:center}h2{font-size:30px}p{margin:0}
+button,input,.btn{font:inherit;color:inherit;border:3px solid var(--ink);border-radius:16px;background:var(--paper);min-height:54px;padding:8px 16px;width:100%}
+.btn{text-decoration:none;display:grid;place-items:center;text-align:center}
+button,.btn{cursor:pointer;font-weight:800;box-shadow:0 5px 0 var(--ink);touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:active:not(:disabled){transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+button:disabled{cursor:default;box-shadow:none}
+:focus-visible{outline:4px solid var(--t1);outline-offset:3px}
+.go{background:var(--hot);color:#fff;font-size:21px}
+.quiet{background:none;border-color:transparent;box-shadow:none;text-decoration:underline;min-height:44px}
+.t0{--c:var(--t0)}.t1{--c:var(--t1)}.t2{--c:var(--t2)}.t3{--c:var(--t3)}
+.team{background:var(--c);color:#fff}
+.art{display:block;margin:auto;width:100%;max-width:300px}
+.mid{text-align:center}.push{margin-top:auto}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#score{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;position:sticky;top:0;z-index:2;background:var(--sun);padding:6px 0}
+#score div{border:3px solid var(--ink);border-radius:14px;text-align:center;padding:2px 4px;font-size:14px;overflow:hidden}
+#score span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#score .num{font-size:28px;display:block}
+#score .on{outline:4px solid var(--ink);outline-offset:1px}
+.up{animation:pop .6s}.dn{animation:shake .5s}
+#time{height:14px;border:3px solid var(--ink);border-radius:9px;background:var(--paper);overflow:hidden}
+#time i{display:block;height:100%;background:var(--hot);width:100%}
+.card{background:var(--paper);border:3px solid var(--ink);border-radius:20px;padding:18px 16px}
+.q{font-size:27px;text-align:center;padding-block:26px}
+.opt{font-size:19px;min-height:74px;overflow-wrap:anywhere}
+.opt.mine{background:var(--ink);color:#fff}.opt.right{background:#13803c;color:#fff}.opt.wrong{background:#c9c5cf;color:var(--ink)}
+.opt.wrong.mine{background:var(--hot);color:#fff}
+.chests{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.chest{padding:6px;min-height:0;aspect-ratio:1;display:grid;place-items:center;background:#fff3bf;font-size:15px;position:relative}
+.chest svg{width:88%;height:auto}.chest.gone{background:var(--paper)}.chest.dim{opacity:.6}
+.chest .in{line-height:1.25}.chest .in svg{width:46px;display:block;margin:auto}
+.live .chest:not(.gone){animation:nudge 1.6s infinite}.live .chest:nth-child(3n+2){animation-delay:.3s!important}
+.pop{animation:pop .5s}
+.ev{text-align:center;color:#fff;background:var(--c)}.ev .big{font-size:42px}.ev svg{width:96px}
+.boom{animation:shake .6s;background:var(--ink)}
+.names{display:flex;flex-wrap:wrap;gap:6px;font-size:15px}.names b{background:#fff;color:var(--ink);border-radius:9px;padding:1px 9px}
+.pick{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:start}
+.pick .names{justify-content:flex-end}
+.qr{background:#fff;border:3px solid var(--ink);border-radius:20px;padding:12px;width:220px;margin:auto}.qr svg{display:block;width:100%;height:auto}
+.seg{display:flex;gap:8px}.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.rank{display:flex;align-items:center;gap:12px;font-size:19px}.rank .num{margin-inline-start:auto;font-size:30px}
+.steps{margin:0;padding:0;list-style:none;display:grid;gap:12px}.steps li{display:flex;gap:12px;align-items:center}.steps svg{width:52px;flex:none}
+#note{position:fixed;inset:auto 16px 16px;margin:auto;max-width:520px;background:var(--ink);color:#fff;border-radius:14px;padding:10px 16px;text-align:center;z-index:9}
+#note:empty{display:none}
+.bit{position:fixed;top:-20px;width:12px;height:18px;z-index:5;pointer-events:none;animation:fall 3.5s linear forwards}
+@keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.12)}}
+@keyframes shake{20%{transform:translateX(-9px) rotate(-2deg)}50%{transform:translateX(9px) rotate(2deg)}80%{transform:translateX(-5px)}}
+@keyframes nudge{85%{transform:none}92%{transform:rotate(-4deg)}97%{transform:rotate(4deg)}}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+@media(max-height:700px){h1{font-size:50px}.art{max-width:210px}.q{padding-block:16px;font-size:24px}.opt{min-height:60px}}
+@media(prefers-reduced-motion:reduce){*,.live .chest{animation:none!important}.bit{display:none}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<div id="note" role="status"></div>
+<script src="engine.js"></script>
+<script src="questions.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s), app = $('#app');
+const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const store = { get(k) { try { return JSON.parse(localStorage.getItem('sariqa-' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('sariqa-' + k, JSON.stringify(v)); } catch {} }, del(k) { try { localStorage.removeItem('sariqa-' + k); } catch {} } };
+const NAMES = ['الذئاب', 'الصقور', 'الثعالب', 'الأسود'];
+// Claude pages block outside connections, so only the one-phone mode can run there.
+const ONLINE = isSecureContext && !window.claude && !/claude/i.test(location.hostname) && location.protocol !== 'file:';
+
+/* ---------- drawings ---------- */
+const S = 'stroke="#1d1826" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"';
+const CHEST = `<svg viewBox="0 0 100 84" aria-hidden="true"><path d="M8 40V28Q8 8 28 8H72Q92 8 92 28V40Z" fill="#b5541c" ${S}/><path d="M8 40H92V76H8Z" fill="#d9722b" ${S}/><path d="M24 9V76M76 9V76" ${S}/><rect x="40" y="32" width="20" height="22" rx="4" fill="#ffcf24" ${S}/><circle cx="50" cy="43" r="3" fill="#1d1826"/></svg>`;
+const COIN = `<svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="33" fill="#ffcf24" ${S}/><circle cx="40" cy="40" r="22" fill="#ffe680" ${S}/><path d="M40 28V52M33 34H47M33 46H47" ${S}/></svg>`;
+const BOMB = `<svg viewBox="0 0 80 80" aria-hidden="true"><path d="M50 22Q58 6 70 14" fill="none" stroke="#b5541c" stroke-width="5"/><path d="M70 4L73 11L80 13L73 17L71 24L67 17L60 14L67 10Z" fill="#e4002b"/><circle cx="36" cy="48" r="27" fill="#4a4358" stroke="#fff" stroke-width="3"/><path d="M20 42Q24 30 34 28" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M27 48l7 6m0-6l-7 6M42 48l7 6m0-6l-7 6M30 64q8-6 16 0" stroke="#fff" stroke-width="3" fill="none"/></svg>`;
+const MASK = `<svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="42" r="30" fill="#f6c69b" ${S}/><path d="M10 38Q12 8 40 8T70 38Z" fill="#1d1826"/><path d="M10 38H70V52Q55 56 40 48Q25 56 10 52Z" fill="#1d1826"/><ellipse cx="27" cy="44" rx="7" ry="5" fill="#fff"/><ellipse cx="53" cy="44" rx="7" ry="5" fill="#fff"/><circle cx="30" cy="44" r="3"/><circle cx="56" cy="44" r="3"/><path d="M28 60Q42 70 54 58" fill="none" ${S}/></svg>`;
+const THIEF = `<svg class="art" viewBox="0 0 300 250" role="img" aria-label="لص كرتوني يحمل كيسا مليئا بالنقود">
+<ellipse cx="150" cy="236" rx="120" ry="10" fill="#e0a800"/>
+<path d="M205 72Q190 60 200 48H232Q240 60 226 72Q290 100 280 160Q272 200 215 196Q160 192 164 146Q168 96 205 72Z" fill="#c98d4b" ${S}/><path d="M202 72H228" ${S}/><text x="222" y="158" font-family="Lalezar,Tahoma" font-size="50" text-anchor="middle" fill="#1d1826">دج</text>
+<path d="M100 200L84 232H60M134 200L150 232H176" fill="none" stroke="#1d1826" stroke-width="17" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M72 210Q66 122 116 120T162 210Z" fill="#fff" ${S}/><path d="M76 150H158M72 172H162M71 194H163" stroke="#1d1826" stroke-width="11"/>
+<path d="M150 146Q186 140 200 84" fill="none" stroke="#1d1826" stroke-width="25" stroke-linecap="round"/><path d="M150 146Q186 140 200 84" fill="none" stroke="#fff" stroke-width="17" stroke-linecap="round"/><circle cx="203" cy="76" r="13" fill="#f6c69b" ${S}/>
+<path d="M82 146Q46 150 40 118" fill="none" stroke="#1d1826" stroke-width="25" stroke-linecap="round"/><path d="M82 146Q46 150 40 118" fill="none" stroke="#fff" stroke-width="17" stroke-linecap="round"/><path d="M38 112V84" stroke="#1d1826" stroke-width="16" stroke-linecap="round"/><path d="M38 112V84" stroke="#f6c69b" stroke-width="9" stroke-linecap="round"/><circle cx="38" cy="112" r="13" fill="#f6c69b" ${S}/>
+<circle cx="112" cy="80" r="47" fill="#f6c69b" ${S}/><path d="M65 72Q66 20 112 20T159 72Z" fill="#e4002b" ${S}/><path d="M60 72H164" stroke="#1d1826" stroke-width="13" stroke-linecap="round"/><path d="M66 78H158V94Q136 102 112 90Q88 102 66 94Z" fill="#1d1826"/>
+<ellipse cx="92" cy="86" rx="10" ry="7" fill="#fff"/><ellipse cx="134" cy="86" rx="10" ry="7" fill="#fff"/><circle cx="88" cy="86" r="4"/><circle cx="130" cy="86" r="4"/><path d="M90 106Q112 122 132 104" fill="none" ${S}/><path d="M108 113l5 7 6-8" fill="#fff" ${S}/></svg>`;
+const ICON = { gain: COIN, steal: MASK, bomb: BOMB };
+
+/* ---------- words ---------- */
+const JOKES = {
+  gain: ['الرزق جاء وحده!', 'اليوم القهوة عليكم.', 'من أين لكم هذا؟', 'صندوق مبارك، لا تتكبروا.'],
+  steal: ['يد خفيفة ما شاء الله!', 'عدّوا أصابعكم، ربما سرقوها أيضا.', 'لا تبكوا، الدنيا دوارة.', 'اتصلوا بالشرطة!'],
+  empty: ['الجيب فارغ! سرقتم الهواء.', 'فتشوا الجيوب ووجدوا قشرة فول سوداني.'],
+  bomb: ['من قال لكم افتحوه؟', 'رائحة شعر محروق…', 'الجواب صحيح، لكن الحظ في عطلة.', 'صفقوا لهم، فجروا أنفسهم!'],
+  last: ['ملوك الجيوب الفارغة', 'حراس الصناديق المفخخة', 'أصحاب «كنا سنفوز»', 'المتبرعون الرسميون للسهرة']
+};
+const joke = (k, n) => JOKES[k][n % JOKES[k].length];
+
+/* ---------- sound ---------- */
+let audio;
+addEventListener('pointerdown', () => { try { audio ??= new AudioContext(); audio.resume(); } catch {} });
+const beep = (notes, type = 'triangle') => { if (!audio || audio.state !== 'running') return; let t = audio.currentTime; for (const [f, d, f2] of notes) { const o = audio.createOscillator(), g = audio.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(.18, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(audio.destination); o.start(t); o.stop(t + d); t += d * .8; } };
+const buzz = p => navigator.vibrate?.(p);
+const SOUND = { gain: () => beep([[660, .1], [880, .1], [1320, .25]]), steal: () => beep([[300, .15, 900], [900, .3, 200]]), bomb: () => { beep([[180, .8, 30]], 'sawtooth'); buzz([200, 80, 300]); }, right: () => beep([[523, .1], [784, .2]]), wrong: () => beep([[200, .3, 120]], 'square'), end: () => beep([[523, .15], [659, .15], [784, .15], [1047, .5]]) };
+
+/* ---------- state ---------- */
+let g = null;        // the real game: only on the host phone or in one-phone mode
+let v = null;        // what this phone shows
+let net = null, room = null, isHost = false, seq = 0, lastSeen = 0, live = 0, until = 0, shown = '', chosen = null, before = null, helloTimer = 0;
+let total = store.get('total') || 10;
+const me = store.get('me') || { id: Math.random().toString(36).slice(2) + Date.now().toString(36), name: '' };
+store.set('me', me);
+
+const note = (t, ms = 3500) => { $('#note').textContent = t; clearTimeout(note.t); if (ms) note.t = setTimeout(() => $('#note').textContent = '', ms); };
+
+function push() {
+  const now = Date.now();
+  store.set('game', { g, room, at: now });
+  const nv = Engine.view(g, now);
+  if (isHost && net) net.send({ s: seq = Math.max(seq + 1, now), v: nv });
+  show(nv);
+}
+function show(nv) {
+  until = Date.now() + nv.left;
+  before = v; v = nv;
+  if (before?.qn !== v.qn || before?.phase !== v.phase) chosen = null;
+  render();
+}
+async function send(m) {
+  if (g) { Engine.act(g, me.id, m, Date.now()); push(); return; }
+  if (!await net?.send({ id: me.id, m })) note('لا يوجد اتصال، نعيد المحاولة…');
+}
+setInterval(() => {
+  const now = Date.now();
+  if (g) { if (Engine.tick(g, now)) push(); else if (isHost && net && now - seq > 2500) push(); }
+  else if (net && v && now - lastSeen > 9000) { shown = ''; note('ننتظر هاتف المضيف…', 0); }
+  const bar = $('#time i');
+  if (bar && v?.span) { const left = Math.max(0, until - now); bar.style.width = left / v.span * 100 + '%'; }
+}, 200);
+
+let lock;
+const awake = async () => { try { lock = await navigator.wakeLock?.request('screen'); } catch {} };
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && v) { awake(); if (net && !g) net.send({ id: me.id, m: { a: 'hi' } }); } });
+
+/* ---------- connection ---------- */
+const load = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.append(s); });
+async function connect(asHost) {
+  try { await load('../shared/mqtt.min.js'); await load('../shared/net.js'); if (asHost) await load('../shared/qrcode.js'); }
+  catch { note('تعذر تحميل اللعبة، تحقق من الإنترنت ثم أعد فتح الصفحة.', 0); return; }
+  isHost = asHost;
+  net = await Net.open({ room, host: asHost,
+    onStatus(n) { const was = live; live = n; if (!n && was) note('انقطع الاتصال، نعيد المحاولة…', 0); if (n && !was) { note(''); if (!asHost) net?.send({ id: me.id, m: { a: 'hi' } }); } if (asHost && v) render(); },
+    onMsg(m) {
+      if (asHost) { if (m && typeof m.id === 'string') { Engine.act(g, m.id, m.m, Date.now()); push(); } return; }
+      if (!m?.v || m.s <= seq) return;
+      seq = m.s; if (Date.now() - lastSeen > 9000) note(''); lastSeen = Date.now(); show(m.v);
+    } });
+  if (!asHost) { const hi = () => { if (!v) { net.send({ id: me.id, m: { a: 'hi' } }); helloTimer = setTimeout(hi, 1500); } }; hi(); }
+  awake();
+}
+const joinUrl = () => location.href.split('#')[0] + '#r=' + room;
+
+/* ---------- actions ---------- */
+const DO = {
+  home,
+  rules,
+  solo() { total = 5; let n = store.get('solo') || NAMES.slice(0, 2); drawSetup(n); },
+  async host() { note('نجهز الغرفة…'); await loadRoom(); g = Engine.create('multi', NAMES); store.set('hosting', room); connect(true).then(() => { note(''); push(); }); },
+  resume() { const o = store.get('game'); g = o.g; room = o.room; if (g.deadline) g.deadline += Date.now() - o.at; if (g.mode === 'multi') { if (location.hash !== '#r=' + room) history.replaceState(null, '', '#r=' + room); connect(true).then(push); } else { awake(); push(); } },
+  total(x) { total = +x; store.set('total', total); shown = ''; v && v.phase === 'lobby' ? render() : drawSetup(readNames()); },
+  begin() {
+    const used = new Set(store.get('used') || []), need = g.mode === 'solo' ? total * g.teams.length : total;
+    let fresh = QUESTIONS.filter(q => !used.has(q[0]));
+    if (fresh.length < need) { used.clear(); fresh = QUESTIONS; }
+    if (!Engine.start(g, Engine.shuffle(fresh), total, Date.now())) return note('يلزم فريقان على الأقل، وفي كل فريق لاعب واحد على الأقل.');
+    store.set('used', [...used, ...g.deck.map(q => q[0])]);
+    push();
+  },
+  startSolo() { const n = readNames().map((x, i) => x || NAMES[i]); store.set('solo', n); g = Engine.create('solo', n); awake(); DO.begin(); },
+  teams(x) { const n = readNames(); while (n.length < x) n.push(NAMES[n.length]); drawSetup(n.slice(0, x)); },
+  again() { const old = g; g = Engine.create(old.mode, old.mode === 'solo' ? old.teams.map(t => t.name) : NAMES); if (old.mode === 'solo') return DO.begin(); for (const [id, p] of Object.entries(old.players)) g.players[id] = { name: p.name, team: p.team === null ? null : old.teams[p.team].c, correct: 0, loot: 0 }; push(); },
+  quit() { store.del('game'); location.replace(location.href.split('#')[0]); },
+  ready: () => send({ a: 'ready', step: v.step }),
+  team: x => send({ a: 'join', name: me.name, team: +x }),
+  answer(x) { chosen = +x; shown = ''; render(); send({ a: 'answer', qn: v.qn, choice: +x }); },
+  open: x => send({ a: 'open', i: +x, step: v.step }),
+  victim: x => send({ a: 'victim', team: +x, step: v.step }),
+  async copy() { try { await navigator.clipboard.writeText(joinUrl()); note('تم نسخ الرابط.'); } catch { note(joinUrl(), 12000); } }
+};
+async function loadRoom() { room = [...crypto.getRandomValues(new Uint8Array(12))].map(b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join(''); history.replaceState(null, '', '#r=' + room); }
+document.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b && !b.disabled) { const [f, x] = b.dataset.do.split(':'); DO[f](x); } });
+document.addEventListener('submit', e => { e.preventDefault(); me.name = $('#name').value.trim(); if (!me.name) return; store.set('me', me); if (g || net) { shown = ''; send({ a: 'join', name: me.name }); } if (v) render(); else note('ندخلك إلى الغرفة…'); });
+
+/* ---------- screens ---------- */
+const btn = (act, text, cls = '', off) => `<button data-do="${act}" class="${cls}" ${off ? 'disabled' : ''}>${text}</button>`;
+const seg = (act, list, cur, label) => `<div><p id="l-${act}">${label}</p><div class="seg" role="group" aria-labelledby="l-${act}">${list.map(n => `<button data-do="${act}:${n}" aria-pressed="${n === cur}">${n}</button>`).join('')}</div></div>`;
+
+function home() {
+  shown = 'home'; v = null;
+  const old = store.get('game'), can = old?.g && old.g.phase !== 'end' && old.g.phase !== 'lobby' && Date.now() - old.at < 3 * 36e5 && (old.g.mode === 'solo' || ONLINE);
+  app.innerHTML = `<h1>السرقة</h1>${THIEF}<p class="mid">أجب صحيحا، افتح صندوقا، واسرق نقاط أصحابك. واحذر القنبلة!</p>
+  <div class="push"></div>${can ? btn('resume', 'أكمل اللعبة السابقة') : ''}
+  ${btn('host', 'كل لاعب أو فريق بهاتفه', 'go', !ONLINE)}
+  ${ONLINE ? '' : '<p class="mid">هذا الوضع يعمل عندما توضع اللعبة على رابطها العام.</p>'}
+  ${btn('solo', 'هاتف واحد للجميع', ONLINE ? '' : 'go')}${btn('rules', 'كيف نلعب؟', 'quiet')}`;
+}
+function rules() {
+  shown = 'rules';
+  app.innerHTML = `<h2>كيف نلعب؟</h2><div class="card"><ul class="steps">
+  <li>${CHEST}<p>كل فريق يبدأ بـ ${Engine.START} نقطة. الجواب الصحيح يفتح لك صندوقا واحدا من تسعة.</p></li>
+  <li>${COIN}<p>نقاط: تضاف إلى فريقك، من 100 إلى 300.</p></li>
+  <li>${MASK}<p>سرقة: تأخذ 100 أو 200 أو نصف نقاط فريق آخر.</p></li>
+  <li>${BOMB}<p>قنبلة: يخسر فريقك 150 نقطة أو نصف نقاطه.</p></li></ul></div>
+  <p>بهواتف متعددة، يجيب الجميع على السؤال نفسه خلال 20 ثانية. <b>أول جواب من الفريق هو الذي يحسب</b>، فاتفقوا بسرعة. الفريق الأسرع يختار صندوقه أولا.</p>
+  <p>بهاتف واحد، يمر الهاتف من فريق إلى فريق.</p>${btn('home', 'فهمت', 'go push')}`;
+}
+const readNames = () => [...document.querySelectorAll('.tn')].map(i => i.value.trim().slice(0, 14));
+function drawSetup(names) {
+  shown = 'setup';
+  app.innerHTML = `<h2>هاتف واحد للجميع</h2>${seg('teams', [2, 3, 4], names.length, 'كم فريقا؟')}
+  <div class="grid">${names.map((n, i) => `<input class="tn team t${i}" id="tn${i}" maxlength="14" aria-label="اسم الفريق ${i + 1}" value="${esc(n)}">`).join('')}</div>
+  <p>اضغط على الاسم لتغييره.</p>${seg('total', [5, 8, 10], [5, 8, 10].includes(total) ? total : 5, 'كم سؤالا لكل فريق؟')}
+  <div class="push"></div>${btn('startSolo', 'ابدأ السرقة', 'go')}${btn('home', 'رجوع', 'quiet')}`;
+  if (![5, 8, 10].includes(total)) total = 5;
+}
+function nameForm() {
+  shown = 'name';
+  app.innerHTML = `<h1>السرقة</h1>${THIEF}<form class="card" style="display:grid;gap:12px"><label for="name">ما اسمك؟ (أو اسم فريقك إن كان الهاتف لكم جميعا)</label><input id="name" maxlength="14" autocomplete="nickname" value="${esc(me.name)}" required><button class="go">ادخل</button></form>`;
+}
+const teamTag = t => `<b>${esc(v.teams[t].name)}</b>`;
+const members = t => Object.values(v.players).filter(p => p.team === t);
+const nameOf = id => v.players[id] ? esc(v.players[id].name) : '';
+
+function scoreBar(on) {
+  return `<div id="score">${v.teams.map((t, i) => { const b = before?.teams[i]?.score; return `<div class="team t${t.c} ${on === i ? 'on' : ''} ${v.phase === 'opened' && b !== undefined && b !== t.score ? (t.score > b ? 'up' : 'dn') : ''}"><span>${esc(t.name)}</span><b class="num">${t.score}</b></div>`; }).join('')}</div>`;
+}
+const timeBar = '<div id="time" aria-hidden="true"><i></i></div>';
+
+function render() {
+  const mine = v.players[me.id];
+  if (v.mode === 'multi' && !mine && v.phase !== 'end') { if (shown !== 'name') nameForm(); return; }
+  // Redraw only on a real change, so animations and taps are not interrupted by keep-alives.
+  const { left, ...rest } = v, sig = JSON.stringify(rest) + chosen + total + (isHost ? live > 0 : '');
+  if (sig === shown) return;
+  const fresh = before?.step !== v.step || !shown || before === null;
+  shown = sig;
+  const myTeam = v.mode === 'solo' ? v.cur : mine?.team ?? null;
+  const act = v.mode === 'solo' || v.answers[v.cur]?.by === me.id;
+  const y = scrollY;
+  app.innerHTML = VIEW[v.phase](myTeam, act);
+  if (before?.phase === v.phase) scrollTo(0, y); else scrollTo(0, 0);
+  if (!fresh) return;
+  if (v.phase === 'opened') SOUND[v.ev.kind]();
+  if (v.phase === 'reveal' && myTeam !== null) (v.answers[myTeam]?.choice === v.q.right ? SOUND.right : SOUND.wrong)();
+  if ((v.phase === 'chest' || v.phase === 'victim') && act) buzz(80);
+  if (v.phase === 'end') { SOUND.end(); confetti(); }
+}
+
+const VIEW = {
+  lobby(myTeam) {
+    const teams = v.teams.map((t, i) => `<button data-do="team:${i}" class="pick team t${t.c}" aria-pressed="${myTeam === i}" ${myTeam === i ? 'style="outline:5px solid var(--ink);outline-offset:2px"' : ''}><span class="num" style="font-size:24px">${esc(t.name)}</span><span class="names">${members(i).map(p => `<b>${esc(p.name)}</b>`).join('')}</span></button>`).join('');
+    const host = isHost ? `<div class="qr" role="img" aria-label="رمز الدخول إلى الغرفة">${qr()}</div><p class="mid">${live ? 'صوروا الرمز بالكاميرا، أو أرسل لهم الرابط.' : 'نتصل بالشبكة…'}</p>
+      <div class="row"><a class="btn" href="https://wa.me/?text=${encodeURIComponent('تعالوا نلعب السرقة: ' + joinUrl())}" target="_blank" rel="noopener">أرسل بواتساب</a>${btn('copy', 'انسخ الرابط')}</div>` : '';
+    return `<h2 class="mid">${isHost ? 'ادعُ أصحابك' : 'اختر فريقك'}</h2>${host}${isHost ? '<p><b>اختر فريقك:</b></p>' : ''}<div style="display:grid;gap:12px">${teams}</div>
+      ${isHost ? seg('total', [5, 10, 15, 20], total, 'كم سؤالا؟') + btn('begin', 'ابدأ السرقة', 'go', !Engine.canStart(g)) + `<p class="mid">${Engine.canStart(g) ? 'أبق هذه الصفحة مفتوحة على هاتفك طوال اللعبة.' : 'يلزم لاعب واحد على الأقل في فريقين مختلفين.'}</p>` : `<p class="mid push">${myTeam === null ? 'اضغط على فريق للانضمام إليه.' : 'أنت جاهز. ننتظر المضيف ليبدأ…'}</p>`}`;
+  },
+  ready() { return `${scoreBar(v.cur)}<div class="mid" style="margin:auto 0;display:grid;gap:16px"><p>السؤال ${v.qn} من ${v.total}</p><h2 style="font-size:44px">دور ${esc(v.teams[v.cur].name)}</h2><div style="width:130px;margin:auto">${MASK}</div><p>أعطوهم الهاتف. أمامهم 20 ثانية للجواب.</p></div>${btn('ready', 'نحن جاهزون', `go team t${v.teams[v.cur].c}`)}`; },
+  question(myTeam) {
+    const a = v.answers[myTeam], locked = !!a || myTeam === null;
+    const done = v.teams.map((t, i) => v.answers[i] ? teamTag(i) : '').join('');
+    return `${scoreBar(v.mode === 'solo' ? v.cur : myTeam)}${timeBar}<p class="mid">السؤال ${v.qn} من ${v.total}</p><h2 class="card q">${esc(v.q.text)}</h2>
+      <div class="grid">${v.q.options.map((o, i) => btn('answer:' + i, esc(o), 'opt' + (chosen === i ? ' mine' : ''), locked)).join('')}</div>
+      <p class="mid" aria-live="polite">${myTeam === null ? `أنت متفرج. ${isHost ? '' : 'اختر فريقا:'}` : a ? (a.by === me.id ? 'وصل جوابك. ننتظر البقية…' : `أجاب ${nameOf(a.by)} عن فريقك.`) : v.mode === 'multi' ? 'أول جواب من فريقك هو الذي يحسب!' : ''}</p>
+      ${myTeam === null ? `<div class="grid">${v.teams.map((t, i) => btn('team:' + i, esc(t.name), `team t${t.c}`)).join('')}</div>` : ''}
+      ${v.mode === 'multi' && done ? `<div class="names" style="justify-content:center">أجاب: ${done}</div>` : ''}`;
+  },
+  reveal(myTeam) {
+    const mine = v.answers[myTeam], ok = mine?.choice === v.q.right;
+    const line = v.mode === 'multi' && myTeam === null ? '' : !mine ? 'انتهى الوقت! لا صندوق لكم.' : ok ? 'صحيح! صندوق في انتظاركم.' : 'خطأ! لا صندوق لكم.';
+    return `${scoreBar()}${timeBar}<h2 class="card q">${esc(v.q.text)}</h2>
+      <div class="grid">${v.q.options.map((o, i) => `<button disabled class="opt ${i === v.q.right ? 'right' : 'wrong'} ${mine?.choice === i ? 'mine' : ''}">${i === v.q.right ? '✓ ' : ''}${esc(o)}</button>`).join('')}</div>
+      <h2 class="mid pop" aria-live="polite">${line}</h2>
+      ${v.mode === 'multi' ? `<p class="mid">${v.queue.length ? 'يفتحون الصناديق بالترتيب: ' + v.queue.map(t => esc(v.teams[t].name)).join('، ثم ') : 'لا أحد أجاب صحيحا. الصناديق تضحك عليكم.'}</p>` : ''}`;
+  },
+  chest(myTeam, act) {
+    const t = v.teams[v.cur], who = v.answers[v.cur]?.by;
+    return `${scoreBar(v.cur)}${timeBar}<h2 class="mid" aria-live="polite">${act ? 'اختر صندوقا!' : `${nameOf(who)} من ${esc(t.name)} يختار صندوقا…`}</h2>${chests(act)}
+      <p class="mid">${act ? 'نقاط، أو سرقة، أو قنبلة. حظا سعيدا.' : myTeam === v.cur ? 'اصرخوا له برقم الصندوق!' : 'ادعوا أن تكون قنبلة.'}</p>`;
+  },
+  victim(myTeam, act) {
+    return `${scoreBar(v.cur)}${timeBar}<div style="width:120px;margin:auto">${MASK}</div><h2 class="mid" aria-live="polite">${act ? 'سرقة! من الضحية؟' : `${esc(v.teams[v.cur].name)} يختارون ضحيتهم…`}</h2>
+      <div style="display:grid;gap:12px">${v.teams.map((t, i) => i === v.cur ? '' : btn('victim:' + i, `<span class="num" style="font-size:24px">${esc(t.name)}</span><span class="num" style="font-size:24px">${t.score}</span>`, `pick team t${t.c}`, !act)).join('')}</div>`;
+  },
+  opened() {
+    const e = v.ev, t = v.teams[e.team], half = e.amt === 'half';
+    const head = e.kind === 'gain' ? `+${e.pts}` : e.kind === 'bomb' ? `انفجار! −${e.pts}` : `سرقة ${e.pts}`;
+    const line = e.kind === 'gain' ? `${esc(t.name)} يربحون ${e.pts} نقطة` : e.kind === 'bomb' ? `${esc(t.name)} يخسرون ${half ? 'نصف نقاطهم' : e.pts + ' نقطة'}` : `${esc(t.name)} يأخذون ${half ? 'نصف نقاط' : e.pts + ' نقطة من'} ${esc(v.teams[e.victim].name)}`;
+    return `${scoreBar(e.team)}<div class="card ev t${t.c} ${e.kind === 'bomb' ? 'boom' : 'pop'}" aria-live="polite">${ICON[e.kind]}<p class="big">${head}</p><p>${line}</p><p>${joke(e.kind === 'steal' && !e.pts ? 'empty' : e.kind, e.seed)}</p></div>${chests(false)}`;
+  },
+  end(myTeam) {
+    const order = v.teams.map((t, i) => ({ ...t, i })).sort((a, b) => b.score - a.score), top = order.filter(t => t.score === order[0].score), last = order.at(-1);
+    const best = Object.entries(v.players).filter(([, p]) => p.team !== null && p.correct).sort(([, a], [, b]) => b.correct - a.correct || b.loot - a.loot)[0]?.[1];
+    return `<div class="card ev t${top[0].c} pop"><p>${top.length > 1 ? 'تعادل!' : 'الفائز'}</p><p class="big" style="font-size:56px">${top.map(t => esc(t.name)).join(' و')}</p><p class="big">${order[0].score} نقطة</p>${v.mode === 'multi' && myTeam !== null ? `<p>${top.some(t => t.i === myTeam) ? 'مبروك، أنتم أمهر اللصوص!' : 'فريقك خرج بجيوب مثقوبة.'}</p>` : ''}</div>
+      <div style="display:grid;gap:10px">${order.map((t, n) => `<div class="card rank team t${t.c}" style="padding:8px 16px;background:var(--c)"><span class="num" style="margin:0">${1 + order.findIndex(o => o.score === t.score)}</span><span>${esc(t.name)}</span><span class="num">${t.score}</span></div>`).join('')}</div>
+      ${best ? `<p class="card mid">أفضل لاعب: <b>${esc(best.name)}</b><br>عدد أجوبته الصحيحة: ${best.correct}</p>` : ''}
+      ${last.score < order[0].score ? `<p class="card mid">لقب ${esc(last.name)} لهذه السهرة: <b>${joke('last', last.score / 10 | 0)}</b></p>` : ''}
+      <div class="push"></div>${g ? btn('again', 'لعبة جديدة', 'go') + btn('quit', 'خروج', 'quiet') : '<p class="mid">ننتظر المضيف ليبدأ لعبة جديدة…</p>'}`;
+  }
+};
+function chests(act) {
+  return `<div class="chests ${act ? 'live' : ''}">${v.chests.map((c, i) => {
+    const seen = !!c.kind, amt = c.amt === 'half' ? 'النصف' : c.amt, word = { gain: '+', steal: 'سرقة ', bomb: '−' }[c.kind];
+    return `<button data-do="open:${i}" class="chest ${seen ? 'gone' : ''} ${seen && c.by === null ? 'dim' : ''} ${v.phase === 'opened' && v.ev.i === i ? 'pop' : ''}" aria-label="الصندوق ${i + 1}" ${!act || seen ? 'disabled' : ''}>${seen ? `<span class="in">${ICON[c.kind]}${c.kind === 'steal' ? `سرقة ${amt}` : c.amt === 'half' ? 'خسارة النصف' : `<bdi>${word}${amt}</bdi>`}</span>` : CHEST + `<b>${i + 1}</b>`}</button>`;
+  }).join('')}</div>`;
+}
+function qr() { const q = qrcode(0, 'M'); q.addData(joinUrl()); q.make(); return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); }
+function confetti() { const c = ['#d81e3a', '#1563d6', '#7a2fd0', '#0b7d6e', '#fff']; for (let i = 0; i < 40; i++) { const b = document.createElement('i'); b.className = 'bit'; b.style.cssText = `left:${Math.random() * 100}vw;background:${c[i % 5]};animation-delay:${Math.random() * 1.5}s`; document.body.append(b); setTimeout(() => b.remove(), 5500); } }
+
+/* ---------- start ---------- */
+const linked = /^#r=([a-z0-9]{12})$/.exec(location.hash)?.[1];
+if (linked && ONLINE) {
+  room = linked;
+  if (store.get('hosting') === room && store.get('game')?.room === room) DO.resume();
+  else { nameForm(); connect(false); }
+} else home();
+}
+</script>
+</body>
+</html>
