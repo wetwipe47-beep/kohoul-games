@@ -36,5 +36,7 @@ const SOUNDS = {
   },
   joker: (c, o, t) => { tone(c, o, t, 300, .35, .2, 'triangle', 1500, .3); [1047, 1319, 1568].forEach((f, i) => tone(c, o, t + .32 + i * .07, f, .5, .2, 'triangle')); },
   ask: (c, o, t) => [880, 880].forEach((f, i) => tone(c, o, t + i * .18, f, .14, .3, 'triangle')),
+  tick: (c, o, t) => tone(c, o, t, 1000, .07, .3, 'square'),
+  time: (c, o, t) => [116, 123, 232].forEach(f => tone(c, o, t, f, 1.1, .16, 'sawtooth', f, .95)),
   win: (c, o, t) => { if (!tune) return; const s = c.createBufferSource(); s.buffer = tune; s.connect(o); s.start(t); },
 };

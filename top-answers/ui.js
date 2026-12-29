@@ -16,7 +16,7 @@ const SOLO=!globalThis.Net; // صفحات Claude ما تربطش الهواتف:
 let room=SOLO?'solo':/^#r=([a-z0-9]{12})$/.exec(location.hash)?.[1]||null;
 let S=null;              // عند المنشط برك
 let v=null, m=null;      // عند الفريق: واش يشوف، وآخر رسالة من المنشط
-let team=null, net=null, note='', want=null, plea=null, page='', bk=null, was=null, lastKey='', lastAt='', prev=null;
+let team=null, net=null, note='', want=null, plea=null, clk=null, page='', bk=null, was=null, lastKey='', lastAt='', prev=null;
 const seenAt={};         // آخر مرة سمعنا بكل هاتف
 const live=id=>Date.now()-(seenAt[id]||0)<15000;
 const myId=t=>{const k='id-'+room+t;let id=store.get(k);if(!id){id=crypto.randomUUID();store.set(k,id)}return id};
@@ -57,7 +57,7 @@ async function unseal(x,code){try{const[a,b]=x.split('.').map(un64);return{hist:
 let seq=0, sealing=false, dirty=true;
 async function publish(){ // ep: كل مرة لوحة المنشط تنفتح في بلاصة جديدة، القديمة تحبس
   if(!S||!net)return;
-  net.send({ep:S.ep,s:seq=Math.max(seq+1,Date.now()),names:S.cfg.names,in:Object.fromEntries(Object.entries(S.phones).map(([id,p])=>[id,[p.team,p.k]])),deny:S.deny,v:[view(S,0),view(S,1)],bk});
+  net.send({ep:S.ep,s:seq=Math.max(seq+1,Date.now()),names:S.cfg.names,in:Object.fromEntries(Object.entries(S.phones).map(([id,p])=>[id,[p.team,p.k]])),deny:S.deny,clk:S.clock&&[left(S),!!S.clock.end,S.clock.cap],v:[view(S,0),view(S,1)],bk});
   if(dirty&&!sealing){sealing=true;dirty=false;try{bk=await seal()}finally{sealing=false}}
 }
 async function open(asHost){
@@ -71,7 +71,7 @@ const hi=()=>{if(!net||S)return;const id=team===null?null:myId(team);net.send(wa
 function fromHost(x){
   if(x?.ask){const saved=bk||store.get('bk-'+room);if(saved)net.send({t:'bk',bk:saved});return}
   if(!x?.v||!Array.isArray(x.names)||x.ep<(m?.ep||0)||x.ep===m?.ep&&x.s<=m.s)return;
-  m=x;if(x.bk&&x.bk!==bk){bk=x.bk;store.set('bk-'+room,bk)}
+  m=x;clk=x.clk?{at:Date.now(),left:x.clk[0],run:x.clk[1],cap:x.clk[2]}:null;if(x.bk&&x.bk!==bk){bk=x.bk;store.set('bk-'+room,bk)}
   if(team!==null){
     const id=myId(team),me=x.in[id];
     if(me){want=null;note='';v={jk:[[],[]],arm:[],can:[],heard:[],...x.v[team]};if(plea&&(v.heard[team]===plea.a||!v.can.includes(plea.k)))plea=null}
@@ -122,7 +122,21 @@ const JK={x2:['الدوبل','النقاط في 2. اطلبوه قبل السؤ�
 const askCard=()=>S?.ask&&!S.face?`<div class="ask" role="alert"><p>${tag(S.ask.t,S.cfg.names)} طلبو جوكر <b>${JK[S.ask.k][0]}</b></p><div class="two">${btn('grant','وافق')}${btn('refuse','ارفض','btn bad')}</div></div>`:'';
 const jokers=x=>{const wait=plea||x.ask?.t===team;return`<div class="box"><b>الجوكرات تاعكم</b><div class="jks">${Object.entries(JK).map(([k,[n,d]])=>{const used=x.jk[team].includes(k);return btn('plea',`<b>${n}</b><small>${used?x.arm[team]&&k==='x2'?'في سؤالكم الجاي':'تلعب':d}</small>`,'jk'+(used?' used':''),`data-k="${k}"${used||wait||!x.can.includes(k)?' disabled':''}`)}).join('')}</div>${wait?'<p role="status">الطلب راه عند المنشط. استناو يوافق.</p>':x.no?.t===team?'<p role="status">المنشط رفض الجوكر.</p>':''}</div>`};
 const soloJk=()=>{if(!SOLO)return'';const b=(S.ph==='pick'?[0,1]:[S.turn]).flatMap(t=>JOKERS.filter(k=>can(S,t,k)).map(k=>btn('joker',`${esc(S.cfg.names[t])}: ${JK[k][0]}`,'link g'+t,`data-t="${t}" data-k="${k}"`))).join('');return b&&`<div class="box center"><b>طلبو جوكر؟</b><div class="row">${b}</div></div>`};
-const score=(x,turn)=>`<div class="score">${[0,1].map(t=>`<div${turn===t?' class="turn"':''}><span>${esc(x.names[t])}</span><b>${x.score[t]}</b></div>`).join('')}</div>${askCard()}`;
+const remain=()=>S?left(S):clk?Math.max(0,clk.left-(clk.run?Date.now()-clk.at:0)):null;
+const running=()=>S?!!S.clock?.end:!!clk?.run, secs=()=>Math.ceil(Math.min(remain(),(S?S.clock:clk).cap*1000)/1000);
+const late=()=>remain()===0;
+let lastSec=null;
+function tick(){ // كل هاتف يحسب وحدو، والمنشط يصحح كل 2.5 ثانية
+  const r=remain(),n=r===null?null:secs(),e=$('clock');
+  if(e&&n!==null){if(e.textContent!==''+n)e.textContent=n;e.className=n<=10?'low':'';e.classList.toggle('off',!running())}
+  if(n!==null&&lastSec!==null&&n<lastSec&&running()){
+    if(ac&&loud()){if(n===6)hiss();else if(n<6)SOUNDS[n?'tick':'time'](ac,out,ac.currentTime+.02)}
+    if(!n)paint();
+  }
+  lastSec=n;
+}
+setInterval(tick,200);
+const score=(x,turn)=>`<div class="score">${[0,1].map(t=>`<div${turn===t?' class="turn"':''}><span>${esc(x.names[t])}</span><b>${x.score[t]}</b></div>`).join('')}${remain()===null?'':`<strong id="clock" role="timer" aria-label="الوقت">${secs()}</strong>`}</div>${askCard()}`;
 const quest=(x,text)=>`<div class="q"><small>الجولة ${x.round} من ${x.rounds}</small><h2>${esc(text)}</h2>${x.ph==='pick'?'':pot4(x)}</div>`;
 const pot4=x=>`<div class="pot"><b>${x.ph==='result'?x.gain:x.pot}</b><span>${x.ph==='answer'?`نقطة من ${Math.ceil(x.goal)}، بقاو ${x.players-x.guess} أجوبة`:x.ph==='steal'?'نقطة للسرقة':'نقطة'}</span></div>${x.ph==='answer'?`<div class="bar" aria-hidden="true"><i style="width:${Math.min(100,x.pot/x.goal*100)}%"></i></div>`:''}${x.joker?`<p class="jkon">جوكر ${JK[x.joker.k][0]}</p>`:''}`;
 const board=(x,full)=>`<ol class="board${full?' tap':''}">${x.board.map((b,i)=>{
@@ -141,7 +155,9 @@ const hello=(name,p,x='')=>`<div class="center stack hello">${MIC}<h1>مرحبا
 const phones=()=>[0,1].map(t=>{const p=Object.entries(S.phones).filter(([,p])=>p.team===t);return`<div class="box g${t}"><div class="send"><b>${esc(S.cfg.names[t])}</b><span>الرمز <strong class="pin">${S.codes[t]}</strong></span></div>${p.map(([id,x])=>`<div class="send"><span>هاتف ${x.k}، ${live(id)?'متصل':'ماشي متصل'}</span>${btn('kick','خرجو','link',`data-id="${esc(id)}"`)}</div>`).join('')||'<p>مازال حتى هاتف ما دخل</p>'}</div>`}).join('');
 const panel=()=>`<details class="box" id="panel"><summary><b>الهواتف والرموز</b></summary>${phones()}<p>كي تخرج هاتف، رمز الفريق يتبدل.</p><p>رمز المنشط: <strong class="pin">${S.hostCode}</strong></p>${btn('share','ابعث الرابط','link')}</details>`;
 const mute=()=>btn('sound',loud()?'طفي الصوت':'شعل الصوت','link');
-const tools=()=>`<div class="row">${S.hist.length?btn('undo','رجع خطوة','link'):''}${SOLO&&['answer','steal','result'].includes(S.ph)?btn('face','وري اللوحة للفرق','link'):''}${mute()}</div>${SOLO?'':panel()}`;
+const over=()=>late()?`<p class="note" role="alert">الوقت كمل! إذا جاوبو قبل الجرس، مازال تقدر تضغط على جوابهم.</p>`:'';
+const bad=t=>late()?btn('time',t?'ما سرقوش':'وقف الدور','btn bad'):btn('wrong',t?'غلطو في السرقة':'ماشي في القائمة','btn bad');
+const tools=()=>`<div class="row">${S.clock&&!late()?btn('pause',running()?'حبس الوقت':'شغل الوقت','link'):''}${S.hist.length?btn('undo','رجع خطوة','link'):''}${SOLO&&['answer','steal','result'].includes(S.ph)?btn('face','وري اللوحة للفرق','link'):''}${mute()}</div>${SOLO?'':panel()}`;
 const faceTeam=()=>S.ph==='steal'?1-S.turn:S.turn;
 const field=(id,label,val,x='')=>`<label for="${id}">${label}<input class="field" id="${id}" value="${esc(val)}" ${x}></label>`;
 const num=(id,label,val,lo,hi)=>field(id,label,val,`type="number" inputmode="numeric" min="${lo}" max="${hi}" required`);
@@ -150,7 +166,7 @@ const H={
 setup:()=>{const c=S.cfg;return`<h1 class="mid">إعدادات اللعبة</h1><form id="setup">
 <div class="two">${[0,1].map(t=>`<div class="box g${t}">${field('n'+t,`اسم الفريق ${'AB'[t]}`,c.names[t],'maxlength="18" autocomplete="off" required')}</div>`).join('')}</div>
 ${btn('names','اسمع كيفاش يتقراو الأسماء','link','type="button"')}<p id="hear" role="status"></p>
-<div class="box">${num('players','عدد اللاعبين في كل فريق',c.players,2,7)}<p id="slots" role="status"></p><div class="two">${num('rounds','الجولات',c.rounds,1,10)}${num('thr','المعدل %',c.thr,1,100)}</div>${num('total','مجموع نقاط السؤال',c.total,10,1000)}<p>إذا وصل الفريق للمعدل، يربح السؤال.</p></div>
+<div class="box">${num('players','عدد اللاعبين في كل فريق',c.players,2,7)}<p id="slots" role="status"></p><div class="two">${num('rounds','الجولات',c.rounds,1,10)}${num('thr','المعدل %',c.thr,1,100)}</div><div class="two">${num('t1','وقت السؤال بالثواني',c.t1??40,0,300)}${num('t2','وقت السرقة بالثواني',c.t2??20,0,300)}</div><p>اكتب 0 إذا ما تحبش الوقت.</p>${num('total','مجموع نقاط السؤال',c.total,10,1000)}<p>إذا وصل الفريق للمعدل، يربح السؤال.</p></div>
 <details class="box" id="dpct"><summary><b>تقسيم النقاط على الأجوبة</b></summary><p>بالنسبة المئوية، من الجواب الأشهر للأقل شهرة.</p><div class="four" id="pcts">${pcts(c.pct)}</div><p id="sum" role="status"></p>${btn('pct','رجع التقسيم الأصلي','link','type="button"')}</details>
 <details class="box" id="dmine"><summary><b>أسئلتي (${S.mine.length})</b></summary><p>يخرجو هوما الأولين في اللعبة.</p>${S.mine.map((q,i)=>`<div class="send"><span>${esc(q[0])}، ${q[1].length} أجوبة</span>${btn('del','نحي','link',`type="button" data-i="${i}"`)}</div>`).join('')}
 <label for="mq">السؤال<input class="field" id="mq" maxlength="90" autocomplete="off"></label><label for="ma">الأجوبة، كل جواب في سطر، من الأشهر للأقل<textarea class="field" id="ma" rows="6" maxlength="500"></textarea></label>${btn('add','زيد السؤال','link','type="button"')}<p id="madd" role="alert"></p></details>
@@ -159,8 +175,8 @@ lobby:()=>SOLO?hello(`${tag(0,S.cfg.names)} ضد ${tag(1,S.cfg.names)}`,`${S.cfg
 <div class="box"><p>رمز المنشط: <strong class="pin">${S.hostCode}</strong></p><p>خليه عندك برك. إذا بدلت الهاتف، ترجع بيه للوحة.</p></div>${btn('begin','ابدا اللعبة')}<div class="row">${btn('back','الإعدادات','link')}</div>`,
 pick:x=>`${score(x)}${quest(x,cur(S)[0])}<p>${SOLO?'أنت برك تشد الهاتف. لمن تعطي السؤال؟':'أنت برك تشوف السؤال. لمن تبعثو؟'}</p><div class="two">${[0,1].map(t=>btn('send',S.had[t]?`${esc(x.names[t])} لعبو`:esc(x.names[t])+(S.arm[t]?'، دوبل':''),'btn g'+t,`data-t="${t}"${S.had[t]?' disabled':''}`)).join('')}</div>
 ${soloJk()}<div class="row">${btn('swap','سؤال آخر','link')}</div><details class="box" id="dl"><summary><b>اختار من القائمة</b></summary><div class="list">${bank(S).map((q,i)=>S.used.includes(i)||i===S.q?'':btn('choose',esc(q[0]),'link',`data-i="${i}"`)).join('')}</div></details>${tools()}`,
-answer:x=>`${score(x,x.turn)}${quest(x,cur(S)[0])}<p>دور ${tag(x.turn,x.names)} كي يكون الجواب صحيح ولا قريب، اضغط عليه.</p>${board(x,cur(S)[1])}${btn('wrong','ماشي في القائمة','btn bad')}${soloJk()}${tools()}`,
-steal:x=>`${score(x,1-x.turn)}${quest(x,cur(S)[0])}${box('فرصة السرقة!',`${tag(1-x.turn,x.names)} عندهم جواب واحد. إذا صحيح، يدو ${x.pot} نقطة ونقاط جوابهم.`)}${board(x,cur(S)[1])}${btn('wrong','غلطو في السرقة','btn bad')}${soloJk()}${tools()}`,
+answer:x=>`${score(x,x.turn)}${quest(x,cur(S)[0])}${over()}<p>دور ${tag(x.turn,x.names)} كي يكون الجواب صحيح ولا قريب، اضغط عليه.</p>${board(x,cur(S)[1])}${bad(0)}${soloJk()}${tools()}`,
+steal:x=>`${score(x,1-x.turn)}${quest(x,cur(S)[0])}${over()}${box('فرصة السرقة!',`${tag(1-x.turn,x.names)} عندهم جواب واحد. إذا صحيح، يدو ${x.pot} نقطة ونقاط جوابهم.`)}${board(x,cur(S)[1])}${bad(1)}${soloJk()}${tools()}`,
 result:x=>`${score(x)}${quest(x,cur(S)[0])}${result(x)}${jab(x,x.win)}${btn('next',S.had[1-S.turn]&&S.round>=S.cfg.rounds?'شكون ربح؟':'السؤال الجاي')}${board(x,null)}${S.show?'':`<div class="row">${btn('show','اكشف كامل الأجوبة للفرق','link')}</div>`}${tools()}`,
 end:x=>`${end(x)}${btn('back','ماتش جديد')}${tools()}`,
 };
@@ -170,9 +186,9 @@ const T={
 setup:x=>hello(esc(called(x.names[team])),'راكم داخل. المنشط راه يحضر اللعبة.'),
 lobby:x=>hello(esc(called(x.names[team])),'راكم داخل. استناو المنشط يبدا.'),
 pick:x=>`${wait(x)}<p>الجولة ${x.round} من ${x.rounds}. المنشط راه يختار السؤال.</p></div>${jokers(x)}`,
-answer:x=>x.turn===team?`${score(x,x.turn)}${quest(x,x.q)}${board(x)}<p class="hint">دوركم! كل لاعب يقول جواب واحد للمنشط.</p>${S?'':jokers(x)}`
+answer:x=>x.turn===team?`${score(x,x.turn)}${quest(x,x.q)}${board(x)}<p class="hint">${late()?'الوقت كمل!':'دوركم! كل لاعب يقول جواب واحد للمنشط.'}</p>${S?'':jokers(x)}`
  :`${score(x,x.turn)}${box(`دور ${esc(x.names[x.turn])}`,x.joker?.k==='lock'?'لعبو القفل. هذا السؤال ما يتسرقش.':'حضرو رواحكم. إذا ما وصلوش للمعدل، تقدرو تسرقو النقاط.')}<div class="q">${pot4(x)}</div>`,
-steal:x=>`${score(x,1-x.turn)}${quest(x,x.q)}${x.turn===team?box('ما وصلتوش للمعدل',`${esc(x.names[1-team])} راهم يحاولو يسرقو ${x.pot} نقطة.`):box('تقدرو تسرقو!',`جواب واحد برك. إذا صحيح، تدو ${x.pot} نقطة ونقاط جوابكم.`)}${board(x)}${!S&&x.turn===team?jokers(x):''}`,
+steal:x=>`${score(x,1-x.turn)}${quest(x,x.q)}${x.turn===team?box('ما وصلتوش للمعدل',`${esc(x.names[1-team])} راهم يحاولو يسرقو ${x.pot} نقطة.`):box('تقدرو تسرقو!',`جواب واحد برك. إذا صحيح، تدو ${x.pot} نقطة ونقاط جوابكم.`)}${late()?'<p class="hint">الوقت كمل!</p>':''}${board(x)}${!S&&x.turn===team?jokers(x):''}`,
 result:x=>`${score(x)}${quest(x,x.q)}${result(x)}${jab(x,x.win)}${board(x)}`,
 end,
 };
@@ -192,7 +208,7 @@ function paint(){
   const x=S?view(S,S.turn):v, name=x?x.ph:page||(SOLO||!room?'start':team!==null?'code':'who');
   // ما نعاودوش الرسم إذا ما تبدل والو، باش الكتابة ما تتمحاش
   const face=SOLO&&S?.face&&x.board, side=face?faceTeam():team;
-  const k=JSON.stringify([!!S,face,loud(),name,team,x,note,m?.names,!!want,!!plea,!!hostTry,S&&name!=='setup'?[S.q,S.phones,S.codes,Object.keys(S.phones).map(live)]:0,S?.mine]);
+  const k=JSON.stringify([!!S,face,loud(),name,team,x,note,m?.names,!!want,!!plea,remain()===null,late(),running(),!!hostTry,S&&name!=='setup'?[S.q,S.phones,S.codes,Object.keys(S.phones).map(live)]:0,S?.mine]);
   if(k===lastKey)return;lastKey=k;
   const at=name+!!face+(x?x.round:''),same=at===lastAt,f=document.activeElement?.id;
   const keep=[...app.querySelectorAll('input,textarea')].map(e=>[e.id,e.value]),opened=[...app.querySelectorAll('details[open]')].map(e=>e.id);
@@ -218,9 +234,9 @@ function paint(){
   }else scare();
   prev=x;lastAt=at;
 }
-function push(){if(S.ask&&!can(S,S.ask.t,S.ask.k))S.ask=null;store.set('host4',{room,S});dirty=true;publish();paint()}
+function push(){if(S.ask&&!can(S,S.ask.t,S.ask.k))drop(S);store.set('host4',{room,S});dirty=true;publish();paint()}
 const run=(name,...a)=>{act[name](S,...a);push()};
-const readCfg=()=>({names:[$('n0').value,$('n1').value],players:$('players').value,rounds:$('rounds').value,total:$('total').value,thr:$('thr').value,pct:[...$('pcts').querySelectorAll('input')].map(e=>Number(e.value))});
+const readCfg=()=>({names:[$('n0').value,$('n1').value],players:$('players').value,rounds:$('rounds').value,total:$('total').value,thr:$('thr').value,t1:$('t1').value,t2:$('t2').value,pct:[...$('pcts').querySelectorAll('input')].map(e=>Number(e.value))});
 const players=()=>cleanCfg(readCfg()).players;
 function resize(){const n=players();if($('pcts').querySelectorAll('input').length!==n+1)$('pcts').innerHTML=pcts(defPct(n));sum()}
 function sum(){const p=readCfg().pct,t=p.reduce((a,b)=>a+b,0),e=$('sum');$('slots').textContent=`كل لاعب عندو جواب واحد، واللوحة فيها ${players()+1} أجوبة.`;e.textContent=pctOk(p)?'المجموع 100%':`المجموع ${t}%. لازم يكون 100%، وكل جواب أكثر من 0.`;return pctOk(p)}
