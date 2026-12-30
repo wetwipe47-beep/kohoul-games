@@ -16,7 +16,7 @@ const SOLO=!globalThis.Net; // صفحات Claude ما تربطش الهواتف:
 let room=SOLO?'solo':/^#r=([a-z0-9]{12})$/.exec(location.hash)?.[1]||null;
 let S=null;              // عند المنشط برك
 let v=null, m=null;      // عند الفريق: واش يشوف، وآخر رسالة من المنشط
-let team=null, net=null, note='', want=null, plea=null, clk=null, page='', bk=null, was=null, lastKey='', lastAt='', prev=null;
+let team=null, net=null, note='', want=null, plea=null, clk=null, taking=null, page='', bk=null, was=null, lastKey='', lastAt='', prev=null;
 const seenAt={};         // آخر مرة سمعنا بكل هاتف
 const live=id=>Date.now()-(seenAt[id]||0)<15000;
 const myId=t=>{const k='id-'+room+t;let id=store.get(k);if(!id){id=crypto.randomUUID();store.set(k,id)}return id};
@@ -88,6 +88,8 @@ function fromTeam(x){ // كلش يجي من هاتف آخر، نتأكدو من�
   if(x.t==='login'&&(x.team===0||x.team===1)&&!S.phones[x.id]){
     if(x.code===S.codes[x.team])S.phones[x.id]={team:x.team,k:S.n=(S.n||0)+1};else S.deny=[x.id,x.a];
     push();
+  }else if(x.t==='topic'&&S.phones[x.id]){
+    if(S.ph==='topic'&&S.phones[x.id].team===S.turn&&x.r===S.round){act.topic(S,x.i);push()}else publish();
   }else if(x.t==='joker'&&S.phones[x.id]&&typeof x.a==='string'&&x.a.length<20){
     const t=S.phones[x.id].team;if(S.heard[t]===x.a)publish();else{act.ask(S,t,x.k,x.a);push()}
   }else if(x.t==='login')publish();
@@ -98,6 +100,9 @@ setInterval(()=>S?paint():hi(),4000);
 setInterval(()=>want&&hi(),1500);
 const beg=()=>{if(plea&&Date.now()>plea.end){plea=null;paint()}if(plea&&team!==null)net?.send({t:'joker',id:myId(team),k:plea.k,a:plea.a})};
 setInterval(beg,1500);
+// اختيار المجال يتعاود حتى يوصل للمنشط
+const take=()=>{if(!taking||team===null)return;if(v?.ph!=='topic'||Date.now()>taking.end){taking=null;paint()}else net?.send({t:'topic',id:myId(team),i:taking.i,r:v.round})};
+setInterval(take,1500);
 
 /* ---------- رجوع المنشط ---------- */
 let hostTry=null;
@@ -110,7 +115,7 @@ async function recover(x){
 }
 function become(s){s={...newRoom(s.codes,s.hostCode),...s};hostTry=null;note='';page='';v=null;team=null;s.ep++;S=s;dirty=true;tab.set('role','host'+room);if(net)publish();push()}
 function hostEnter(code){
-  const h=store.get('host4');
+  const h=store.get('host5');
   if(h?.room===room&&h.S.hostCode===code){become(h.S);open(true);return}
   hostTry={code,end:Date.now()+12000};note='راني نحوس على اللعبة…';paint();open(true);
 }
@@ -121,7 +126,7 @@ const tag=(t,n)=>`<i class="tag g${t}">${esc(n[t])}</i>`;
 const JK={x2:['الدوبل','النقاط في 2. اطلبوه قبل السؤال.'],swap:['بدل السؤال','قبل أول جواب.'],extra:['لاعب زايد','جواب إضافي في دوركم.'],lock:['القفل','السؤال ما يروحش للخصم.']};
 const askCard=()=>S?.ask&&!S.face?`<div class="ask" role="alert"><p>${tag(S.ask.t,S.cfg.names)} طلبو جوكر <b>${JK[S.ask.k][0]}</b></p><div class="two">${btn('grant','وافق')}${btn('refuse','ارفض','btn bad')}</div></div>`:'';
 const jokers=x=>{const wait=plea||x.ask?.t===team;return`<div class="box"><b>الجوكرات تاعكم</b><div class="jks">${Object.entries(JK).map(([k,[n,d]])=>{const used=x.jk[team].includes(k);return btn('plea',`<b>${n}</b><small>${used?x.arm[team]&&k==='x2'?'في سؤالكم الجاي':'تلعب':d}</small>`,'jk'+(used?' used':''),`data-k="${k}"${used||wait||!x.can.includes(k)?' disabled':''}`)}).join('')}</div>${wait?'<p role="status">الطلب راه عند المنشط. استناو يوافق.</p>':x.no?.t===team?'<p role="status">المنشط رفض الجوكر.</p>':''}</div>`};
-const soloJk=()=>{if(!SOLO)return'';const b=(S.ph==='pick'?[0,1]:[S.turn]).flatMap(t=>JOKERS.filter(k=>can(S,t,k)).map(k=>btn('joker',`${esc(S.cfg.names[t])}: ${JK[k][0]}`,'link g'+t,`data-t="${t}" data-k="${k}"`))).join('');return b&&`<div class="box center"><b>طلبو جوكر؟</b><div class="row">${b}</div></div>`};
+const soloJk=()=>{if(!SOLO)return'';const b=[0,1].flatMap(t=>JOKERS.filter(k=>can(S,t,k)).map(k=>btn('joker',`${esc(S.cfg.names[t])}: ${JK[k][0]}`,'link g'+t,`data-t="${t}" data-k="${k}"`))).join('');return b&&`<div class="box center"><b>طلبو جوكر؟</b><div class="row">${b}</div></div>`};
 const remain=()=>S?left(S):clk?Math.max(0,clk.left-(clk.run?Date.now()-clk.at:0)):null;
 const running=()=>S?!!S.clock?.end:!!clk?.run, secs=()=>Math.ceil(Math.min(remain(),(S?S.clock:clk).cap*1000)/1000);
 const late=()=>remain()===0;
@@ -137,7 +142,8 @@ function tick(){ // كل هاتف يحسب وحدو، والمنشط يصحح ك
 }
 setInterval(tick,200);
 const score=(x,turn)=>`<div class="score">${[0,1].map(t=>`<div${turn===t?' class="turn"':''}><span>${esc(x.names[t])}</span><b>${x.score[t]}</b></div>`).join('')}${remain()===null?'':`<strong id="clock" role="timer" aria-label="الوقت">${secs()}</strong>`}</div>${askCard()}`;
-const quest=(x,text)=>`<div class="q"><small>الجولة ${x.round} من ${x.rounds}</small><h2>${esc(text)}</h2>${x.ph==='pick'?'':pot4(x)}</div>`;
+const quest=(x,text)=>`<div class="q"><small>الجولة ${x.round} من ${x.rounds}، ${esc(x.topic)}</small><h2>${esc(text)}</h2>${x.ph==='ready'?'':pot4(x)}</div>`;
+const grid=(x,on)=>`<div class="topics">${x.topics.map(([n,i,o])=>btn('topic',esc(n),'topic'+(o?'':' shut')+(taking?.i===i?' mine':''),`data-i="${i}"${on&&o&&!taking?'':' disabled'}`)).join('')}</div>`;
 const pot4=x=>`<div class="pot"><b>${x.ph==='result'?x.gain:x.pot}</b><span>${x.ph==='answer'?`نقطة من ${Math.ceil(x.goal)}، بقاو ${x.players-x.guess} أجوبة`:x.ph==='steal'?'نقطة للسرقة':'نقطة'}</span></div>${x.ph==='answer'?`<div class="bar" aria-hidden="true"><i style="width:${Math.min(100,x.pot/x.goal*100)}%"></i></div>`:''}${x.joker?`<p class="jkon">جوكر ${JK[x.joker.k][0]}</p>`:''}`;
 const board=(x,full)=>`<ol class="board${full?' tap':''}">${x.board.map((b,i)=>{
   const text=full?full[i]:b.a, inner=`<em>${i+1}</em><span>${text===null?'':esc(text)}</span><b>${b.p}</b>`;
@@ -168,13 +174,14 @@ setup:()=>{const c=S.cfg;return`<h1 class="mid">إعدادات اللعبة</h1>
 ${btn('names','اسمع كيفاش يتقراو الأسماء','link','type="button"')}<p id="hear" role="status"></p>
 <div class="box">${num('players','عدد اللاعبين في كل فريق',c.players,2,7)}<p id="slots" role="status"></p><div class="two">${num('rounds','الجولات',c.rounds,1,10)}${num('thr','المعدل %',c.thr,1,100)}</div><div class="two">${num('t1','وقت السؤال بالثواني',c.t1??40,0,300)}${num('t2','وقت السرقة بالثواني',c.t2??20,0,300)}</div><p>اكتب 0 إذا ما تحبش الوقت.</p>${num('total','مجموع نقاط السؤال',c.total,10,1000)}<p>إذا وصل الفريق للمعدل، يربح السؤال.</p></div>
 <details class="box" id="dpct"><summary><b>تقسيم النقاط على الأجوبة</b></summary><p>بالنسبة المئوية، من الجواب الأشهر للأقل شهرة.</p><div class="four" id="pcts">${pcts(c.pct)}</div><p id="sum" role="status"></p>${btn('pct','رجع التقسيم الأصلي','link','type="button"')}</details>
-<details class="box" id="dmine"><summary><b>أسئلتي (${S.mine.length})</b></summary><p>يخرجو هوما الأولين في اللعبة.</p>${S.mine.map((q,i)=>`<div class="send"><span>${esc(q[0])}، ${q[1].length} أجوبة</span>${btn('del','نحي','link',`type="button" data-i="${i}"`)}</div>`).join('')}
-<label for="mq">السؤال<input class="field" id="mq" maxlength="90" autocomplete="off"></label><label for="ma">الأجوبة، كل جواب في سطر، من الأشهر للأقل<textarea class="field" id="ma" rows="6" maxlength="500"></textarea></label>${btn('add','زيد السؤال','link','type="button"')}<p id="madd" role="alert"></p></details>
+<details class="box" id="dmine"><summary><b>أسئلتي (${S.mine.length})</b></summary><p>كل سؤال يدخل في المجال اللي تختارو.</p>${S.mine.map((q,i)=>`<div class="send"><span>${esc(q[0])}، ${esc(TOPICS[q[2]]||TOPICS.at(-1))}</span>${btn('del','نحي','link',`type="button" data-i="${i}"`)}</div>`).join('')}
+<label for="mt">المجال<select class="field" id="mt">${TOPICS.map((n,i)=>`<option value="${i}"${i===TOPICS.length-1?' selected':''}>${esc(n)}</option>`).join('')}</select></label><label for="mq">السؤال<input class="field" id="mq" maxlength="90" autocomplete="off"></label><label for="ma">الأجوبة، كل جواب في سطر، من الأشهر للأقل<textarea class="field" id="ma" rows="6" maxlength="500"></textarea></label>${btn('add','زيد السؤال','link','type="button"')}<p id="madd" role="alert"></p></details>
 <button class="btn">كمل</button></form>`},
 lobby:()=>SOLO?hello(`${tag(0,S.cfg.names)} ضد ${tag(1,S.cfg.names)}`,`${S.cfg.rounds} جولات، وفي كل جولة سؤال لكل فريق.`,btn('begin','ابدا اللعبة')+`<div class="row">${btn('back','الإعدادات','link')}</div>`):`<div class="center stack"><h1 class="mid">دخلو الفرق</h1><p>ابعث نفس الرابط للفريقين، ومد كل فريق رمزو برك.</p><div class="qr">${qr()}</div>${btn('share','ابعث الرابط')}</div>${phones()}
 <div class="box"><p>رمز المنشط: <strong class="pin">${S.hostCode}</strong></p><p>خليه عندك برك. إذا بدلت الهاتف، ترجع بيه للوحة.</p></div>${btn('begin','ابدا اللعبة')}<div class="row">${btn('back','الإعدادات','link')}</div>`,
-pick:x=>`${score(x)}${quest(x,cur(S)[0])}<p>${SOLO?'أنت برك تشد الهاتف. لمن تعطي السؤال؟':'أنت برك تشوف السؤال. لمن تبعثو؟'}</p><div class="two">${[0,1].map(t=>btn('send',S.had[t]?`${esc(x.names[t])} لعبو`:esc(x.names[t])+(S.arm[t]?'، دوبل':''),'btn g'+t,`data-t="${t}"${S.had[t]?' disabled':''}`)).join('')}</div>
-${soloJk()}<div class="row">${btn('swap','سؤال آخر','link')}</div><details class="box" id="dl"><summary><b>اختار من القائمة</b></summary><div class="list">${bank(S).map((q,i)=>S.used.includes(i)||i===S.q?'':btn('choose',esc(q[0]),'link',`data-i="${i}"`)).join('')}</div></details>${tools()}`,
+topic:x=>`${score(x,x.turn)}<div class="q"><small>الجولة ${x.round} من ${x.rounds}</small><h2>${esc(x.names[x.turn])} يختارو المجال</h2></div><p>${SOLO?'وريلهم المجالات، واضغط على اللي يختاروه.':'راهم يختارو في هاتفهم. تقدر تضغط في بلاصتهم.'}</p>${grid(x,1)}${soloJk()}${tools()}`,
+ready:x=>`${score(x,x.turn)}${quest(x,cur(S)[0])}<p>${SOLO?'أنت برك تشوف السؤال. واجد؟':'السؤال يبان عندك برك، حتى تبعثو.'}</p>${btn('send',`ابعث السؤال ل${esc(called(x.names[x.turn]))}${S.arm[x.turn]?'، دوبل':''}`,'btn g'+x.turn)}
+${soloJk()}<div class="row">${btn('swap','سؤال آخر','link')}</div><details class="box" id="dl"><summary><b>أسئلة أخرى في هذا المجال</b></summary><div class="list">${free(S,S.topic).map(i=>i===S.q?'':btn('choose',esc(bank(S)[i][0]),'link',`data-i="${i}"`)).join('')||'<p>ما كانش أسئلة أخرى</p>'}</div></details>${tools()}`,
 answer:x=>`${score(x,x.turn)}${quest(x,cur(S)[0])}${over()}<p>دور ${tag(x.turn,x.names)} كي يكون الجواب صحيح ولا قريب، اضغط عليه.</p>${board(x,cur(S)[1])}${bad(0)}${soloJk()}${tools()}`,
 steal:x=>`${score(x,1-x.turn)}${quest(x,cur(S)[0])}${over()}${box('فرصة السرقة!',`${tag(1-x.turn,x.names)} عندهم جواب واحد. إذا صحيح، يدو ${x.pot} نقطة ونقاط جوابهم.`)}${board(x,cur(S)[1])}${bad(1)}${soloJk()}${tools()}`,
 result:x=>`${score(x)}${quest(x,cur(S)[0])}${result(x)}${jab(x,x.win)}${btn('next',S.had[1-S.turn]&&S.round>=S.cfg.rounds?'شكون ربح؟':'السؤال الجاي')}${board(x,null)}${S.show?'':`<div class="row">${btn('show','اكشف كامل الأجوبة للفرق','link')}</div>`}${tools()}`,
@@ -185,17 +192,18 @@ const wait=x=>`${score(x)}<div class="center stack">${MIC}<h1 class="mid">${esc(
 const T={
 setup:x=>hello(esc(called(x.names[team])),'راكم داخل. المنشط راه يحضر اللعبة.'),
 lobby:x=>hello(esc(called(x.names[team])),'راكم داخل. استناو المنشط يبدا.'),
-pick:x=>`${wait(x)}<p>الجولة ${x.round} من ${x.rounds}. المنشط راه يختار السؤال.</p></div>${jokers(x)}`,
+topic:x=>x.turn===team?`${score(x,x.turn)}<div class="center"><h1 class="mid">اختارو المجال</h1><p>${taking?'الاختيار راه يروح للمنشط…':'واش من مجال تحبو نسقسيوكم فيه؟'}</p></div>${grid(x,1)}${jokers(x)}`:`${score(x,x.turn)}${box(`${esc(x.names[x.turn])} راهم يختارو المجال`,'المجال اللي يختاروه يتغلق.')}${grid(x,0)}${jokers(x)}`,
+ready:x=>`${score(x,x.turn)}<div class="center stack">${MIC}<p>${tag(x.turn,x.names)} اختارو</p><h1 class="mid">${esc(x.topic)}</h1><p>السؤال جاي. حضرو رواحكم!</p></div>${jokers(x)}`,
 answer:x=>x.turn===team?`${score(x,x.turn)}${quest(x,x.q)}${board(x)}<p class="hint">${late()?'الوقت كمل!':'دوركم! كل لاعب يقول جواب واحد للمنشط.'}</p>${S?'':jokers(x)}`
- :`${score(x,x.turn)}${box(`دور ${esc(x.names[x.turn])}`,x.joker?.k==='lock'?'لعبو القفل. هذا السؤال ما يتسرقش.':'حضرو رواحكم. إذا ما وصلوش للمعدل، تقدرو تسرقو النقاط.')}<div class="q">${pot4(x)}</div>`,
+ :`${score(x,x.turn)}${box(`دور ${esc(x.names[x.turn])}`,`المجال: ${esc(x.topic)}. `+(x.joker?.k==='lock'?'لعبو القفل. هذا السؤال ما يتسرقش.':'حضرو رواحكم. إذا ما وصلوش للمعدل، تقدرو تسرقو النقاط.'))}<div class="q">${pot4(x)}</div>`,
 steal:x=>`${score(x,1-x.turn)}${quest(x,x.q)}${x.turn===team?box('ما وصلتوش للمعدل',`${esc(x.names[1-team])} راهم يحاولو يسرقو ${x.pot} نقطة.`):box('تقدرو تسرقو!',`جواب واحد برك. إذا صحيح، تدو ${x.pot} نقطة ونقاط جوابكم.`)}${late()?'<p class="hint">الوقت كمل!</p>':''}${board(x)}${!S&&x.turn===team?jokers(x):''}`,
 result:x=>`${score(x)}${quest(x,x.q)}${result(x)}${jab(x,x.win)}${board(x)}`,
 end,
 };
 const P={
 start:()=>`<div class="center stack">${MIC}<h1>أشهر الأجوبة</h1><p>خمنو واش يجاوبو أغلب الناس. الجواب الأشهر فيه نقاط كثر.</p></div>
-${btn('new',SOLO?'ابدا لعبة، أنا المنشط':'أنشئ لعبة، أنا المنشط')}${store.get('host4')?btn('resume','كمل اللعبة اللي حبست','link'):''}
-<ol class="steps"><li>${SOLO?'المنشط يشد الهاتف، يقرا السؤال بالصوت، ويوري اللوحة للفرق.':'المنشط يبعث الرابط، وكل فريق يدخل برمزو.'}</li><li>كل لاعب يعطي جواب واحد. إذا وصل الفريق للمعدل، النقاط تاعو.</li><li>ما وصلوش؟ الفريق الآخر عندو فرصة وحدة باش يسرق السؤال.</li><li>كل فريق عندو 4 جوكرات: الدوبل، بدل السؤال، لاعب زايد، والقفل. كل واحد يتلعب مرة وحدة، بموافقة المنشط.</li></ol><p class="small">ترتيب الأجوبة ونقاطها تقدير تاعنا، ماشي سبر آراء حقيقي. البيانو: Salamander Grand Piano، Alexander Holm، <a href="https://creativecommons.org/licenses/by/3.0/" style="color:inherit">CC BY 3.0</a>.</p>`,
+${btn('new',SOLO?'ابدا لعبة، أنا المنشط':'أنشئ لعبة، أنا المنشط')}${store.get('host5')?btn('resume','كمل اللعبة اللي حبست','link'):''}
+<ol class="steps"><li>${SOLO?'المنشط يشد الهاتف، يقرا السؤال بالصوت، ويوري اللوحة للفرق.':'المنشط يبعث الرابط، وكل فريق يدخل برمزو.'}</li><li>كل فريق يختار المجال اللي يحبو نسقسيوه فيه.</li><li>كل لاعب يعطي جواب واحد. إذا وصل الفريق للمعدل، النقاط تاعو.</li><li>ما وصلوش؟ الفريق الآخر عندو فرصة وحدة باش يسرق السؤال.</li><li>كل فريق عندو 4 جوكرات: الدوبل، بدل السؤال، لاعب زايد، والقفل. كل واحد يتلعب مرة وحدة، بموافقة المنشط.</li></ol><p class="small">ترتيب الأجوبة ونقاطها تقدير تاعنا، ماشي سبر آراء حقيقي. البيانو: Salamander Grand Piano، Alexander Holm، <a href="https://creativecommons.org/licenses/by/3.0/" style="color:inherit">CC BY 3.0</a>.</p>`,
 who:()=>{const n=m?.names||CFG.names;return`<div class="center stack">${MIC}<h1>أشهر الأجوبة</h1><p>شكون نتوما؟</p></div>${[0,1].map(t=>btn('team',esc(n[t]),'btn g'+t,`data-t="${t}"`)).join('')}${btn('hostgate','أنا المنشط','link')}${alert()}`},
 code:()=>`<div class="center stack">${MIC}<h1 class="mid">${team===null?'المنشط':esc((m?.names||CFG.names)[team])}</h1></div><form id="code"><label for="pin">${team===null?'اكتب رمز المنشط':'اكتبو الرمز اللي عطاهولكم المنشط'}<input class="field pinput" id="pin" inputmode="numeric" maxlength="6" autocomplete="off" required></label><button class="btn"${want||hostTry?' disabled':''}>${want||hostTry?'استنى…':'ادخل'}</button></form>${alert()}${btn('leave','رجوع','link')}`,
 moved:()=>`${box('اللوحة انفتحت في بلاصة أخرى','هذي الشاشة حبست باش ما يكونش زوج منشطين.')}${btn('reload','رجوع للبداية')}`,
@@ -208,10 +216,10 @@ function paint(){
   const x=S?view(S,S.turn):v, name=x?x.ph:page||(SOLO||!room?'start':team!==null?'code':'who');
   // ما نعاودوش الرسم إذا ما تبدل والو، باش الكتابة ما تتمحاش
   const face=SOLO&&S?.face&&x.board, side=face?faceTeam():team;
-  const k=JSON.stringify([!!S,face,loud(),name,team,x,note,m?.names,!!want,!!plea,remain()===null,late(),running(),!!hostTry,S&&name!=='setup'?[S.q,S.phones,S.codes,Object.keys(S.phones).map(live)]:0,S?.mine]);
+  const k=JSON.stringify([!!S,face,loud(),name,team,x,note,m?.names,!!want,!!plea,taking?.i,remain()===null,late(),running(),!!hostTry,S&&name!=='setup'?[S.q,S.topic,S.phones,S.codes,Object.keys(S.phones).map(live)]:0,S?.mine]);
   if(k===lastKey)return;lastKey=k;
   const at=name+!!face+(x?x.round:''),same=at===lastAt,f=document.activeElement?.id;
-  const keep=[...app.querySelectorAll('input,textarea')].map(e=>[e.id,e.value]),opened=[...app.querySelectorAll('details[open]')].map(e=>e.id);
+  const keep=[...app.querySelectorAll('input,textarea,select')].map(e=>[e.id,e.value]),opened=[...app.querySelectorAll('details[open]')].map(e=>e.id);
   was=prev?.board&&x?.board&&prev.q===x.q?prev.board.map(b=>b.open):null;
   document.body.className=face||!S&&team!==null?'t'+side:'';
   if(face){team=side;app.innerHTML=T[name](x)+btn('face','رجعو الهاتف للمنشط');team=null}
@@ -220,7 +228,7 @@ function paint(){
   if(same){refill();if(name==='setup'&&S){resize();refill()}for(const id of opened)if($(id))$(id).open=true;if(f)$(f)?.focus()}else scrollTo(0,0);
   if(name==='setup'&&S)sum();
   if(x&&prev){let wait=0;
-    if(loud()&&prev.ph==='pick'&&x.ph==='answer'){sfx('intro');say(`الجولة ${NTH[x.round-1]}. السؤال ل${called(x.names[x.turn])}${x.joker?'. النقاط دوبل':''}`,LEAD+2.1)}
+    if(loud()&&prev.ph==='ready'&&x.ph==='answer'){sfx('intro');say(`الجولة ${NTH[x.round-1]}. السؤال ل${called(x.names[x.turn])}. المجال: ${x.topic}${x.joker?'. النقاط دوبل':''}`,LEAD+2.1)}
     else if(loud()&&(x.ph!==prev.ph||x.guess!==prev.guess))hush();
     if(x.jk.flat().length>prev.jk.flat().length)sfx('joker');
     if(S&&x.ask&&!prev.ask)sfx('ask');
@@ -234,24 +242,25 @@ function paint(){
   }else scare();
   prev=x;lastAt=at;
 }
-function push(){if(S.ask&&!can(S,S.ask.t,S.ask.k))drop(S);store.set('host4',{room,S});dirty=true;publish();paint()}
+function push(){if(S.ask&&!can(S,S.ask.t,S.ask.k))drop(S);store.set('host5',{room,S});dirty=true;publish();paint()}
 const run=(name,...a)=>{act[name](S,...a);push()};
 const readCfg=()=>({names:[$('n0').value,$('n1').value],players:$('players').value,rounds:$('rounds').value,total:$('total').value,thr:$('thr').value,t1:$('t1').value,t2:$('t2').value,pct:[...$('pcts').querySelectorAll('input')].map(e=>Number(e.value))});
 const players=()=>cleanCfg(readCfg()).players;
 function resize(){const n=players();if($('pcts').querySelectorAll('input').length!==n+1)$('pcts').innerHTML=pcts(defPct(n));sum()}
 function sum(){const p=readCfg().pct,t=p.reduce((a,b)=>a+b,0),e=$('sum');$('slots').textContent=`كل لاعب عندو جواب واحد، واللوحة فيها ${players()+1} أجوبة.`;e.textContent=pctOk(p)?'المجموع 100%':`المجموع ${t}%. لازم يكون 100%، وكل جواب أكثر من 0.`;return pctOk(p)}
 
-const saw=()=>{const q=cur(S)[0];store.set('seen',[...(store.get('seen')||[]).filter(x=>x!==q),q].slice(-Math.floor(QUESTIONS.length*.7)))};
+const saw=()=>{const q=cur(S)[0];store.set('seen',[...(store.get('seen')||[]).filter(x=>x!==q),q])};
 const DO={
   new(){if(!SOLO)room=Net.newRoom();S=newRoom([rnd(4),rnd(4)],rnd(6));while(S.codes[0]===S.codes[1])S.codes[1]=rnd(4);S.cfg=cleanCfg(store.get('cfg')||CFG);S.mine=store.get('mine')||[];tab.set('role','host'+room);if(!SOLO)history.replaceState(null,'','#r='+room);push();open(true)},
-  resume(){const h=store.get('host4');room=h.room;if(!SOLO)history.replaceState(null,'','#r='+room);become(h.S);open(true)},
+  resume(){const h=store.get('host5');room=h.room;if(!SOLO)history.replaceState(null,'','#r='+room);become(h.S);open(true)},
   async share(d,b){const u=link();try{if(navigator.share)await navigator.share({text:'أشهر الأجوبة: ادخلو من هنا، والرمز عند المنشط',url:u});else{await navigator.clipboard.writeText(u);b.textContent='تنسخ الرابط'}}catch(x){if(x.name!=='AbortError'){b.insertAdjacentHTML('afterend',`<p class="note" dir="ltr">${esc(u)}</p>`)}}},
   kick(d){const p=S.phones[d.id];if(!p)return;delete S.phones[d.id];let c;do c=rnd(4);while(S.codes.includes(c));S.codes[p.team]=c;push()},
   sound(){store.set(S?'sound-host':'sound-team',!loud());scare();if(!loud())hush();paint()},
   names(d,b){$('hear').textContent=!synth?'هذا المتصفح ما يقراش الأسماء. حل اللعبة في Chrome.':synth.getVoices().length&&!arabic()?'ما كانش صوت عربي في هذا الهاتف. زيدو من إعدادات النطق (Text-to-speech).':'';if(ac)hiss();say(readCfg().names.map(called).join('. '),LEAD)},
   face(){S.face=!S.face;push()},
   begin(){act.begin(S,store.get('seen')||[]);push()},
-  send(d){S.face=false;saw();run('send',+d.t)},
+  topic(d){if(S)run('topic',+d.i);else{taking={i:+d.i,end:Date.now()+15000};take();paint()}},
+  send(){S.face=false;saw();run('send')},
   joker(d){act.joker(S,+d.t,d.k);if(d.k==='swap')saw();push()},
   grant(){if(S.ask)DO.joker(S.ask)},
   plea(d){plea={k:d.k,a:rnd(8),end:Date.now()+20000};beg();paint()},
@@ -259,7 +268,7 @@ const DO={
   pct(){$('pcts').innerHTML=pcts(defPct(players()));sum()},
   add(){const q=$('mq').value.trim(),a=[...new Set($('ma').value.split('\n').map(x=>x.trim().slice(0,40)).filter(Boolean))].slice(0,8);
     if(!q||a.length<3){$('madd').textContent='لازم سؤال و3 أجوبة على الأقل.';return}
-    S.mine=[...S.mine,[q,a]];store.set('mine',S.mine);$('mq').value=$('ma').value='';push()},
+    S.mine=[...S.mine,[q,a,+$('mt').value]];store.set('mine',S.mine);$('mq').value=$('ma').value='';push()},
   del(d){S.mine=S.mine.filter((_,i)=>i!==+d.i);store.set('mine',S.mine);push()},
   team(d){team=+d.t;note='';page='';tab.set('role',team+room);const me=m?.in[myId(team)];if(me)v=m.v[team];paint();hi()},
   hostgate(){page='code';note='';paint()},
@@ -273,7 +282,7 @@ app.addEventListener('submit',e=>{e.preventDefault();
   else{const code=digits($('pin').value);if(!code)return;if(team===null)hostEnter(code);else{note='';want={code,a:rnd(8)};hi();paint()}}});
 
 /* ---------- البداية ---------- */
-const role=tab.get('role')||'', h0=store.get('host4');
+const role=tab.get('role')||'', h0=store.get('host5');
 if(room&&role==='host'+room&&h0?.room===room){become(h0.S);open(true)}
 else{if(room&&!SOLO){if(role==='0'+room||role==='1'+room)team=+role[0];open(false)}paint()}
 }
