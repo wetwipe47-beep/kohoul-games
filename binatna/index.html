@@ -39,8 +39,11 @@ fieldset{border:0;margin:0;padding:0}legend{font-weight:700;padding:0 0 6px}.seg
 .off{position:fixed;inset:0;z-index:2;background:#0b0306;color:#ffe9d6;display:grid;align-content:center;justify-items:center;gap:26px;padding:24px;animation:in 2s both}.off svg{width:150px}.off .fl{animation:out 9s forwards;transform-box:fill-box;transform-origin:50% 100%}@keyframes out{40%{transform:none}100%{transform:scale(.1);opacity:0}}
 .off .ln{color:#cfa99a}
 #net{position:fixed;inset:auto 0 0;z-index:3;background:#26161c;color:#fff;text-align:center;padding:8px;font-weight:700}
+#net button{display:block;margin:6px auto 2px;min-height:46px;border:0;border-radius:14px;background:#ffcf6b;color:#26161c;font-weight:800;padding:4px 20px}#net button[hidden]{display:none}
+#dlg{border:0;border-radius:22px;width:min(92vw,400px);padding:20px 16px;background:var(--paper);color:var(--dark)}#dlg::backdrop{background:#000a}#dlg>*{margin:0 0 12px}#dlg .btn{background:var(--dark);color:#fff}#dlg .alt{background:none;color:var(--dark);box-shadow:inset 0 0 0 2px var(--dark)}#dlg .qr{margin:0 auto 12px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-</style></head><body data-l="0"><main id="app"></main><div id="net" role="status" hidden></div>
+</style></head><body data-l="0"><main id="app"></main><div id="net" hidden><span id="nett" role="status"></span><button id="back" hidden>نرجعو الهاتف لاخر</button></div>
+<dialog id="dlg"></dialog>
 <script src="../shared/mqtt.min.js"></script><script src="../shared/net.js"></script><script src="../shared/qrcode.js"></script>
-<script src="cards.js?v=1"></script><script src="engine.js?v=1"></script><script src="sound.js?v=1"></script><script src="ui.js?v=1"></script>
+<script src="cards.js?v=2"></script><script src="engine.js?v=2"></script><script src="sound.js?v=2"></script><script src="ui.js?v=2"></script>
 </body></html>
