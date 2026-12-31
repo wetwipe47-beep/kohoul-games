@@ -56,6 +56,8 @@ function count(S){ // كي يكملو كامل اللاعبين
   if(S.guess<need(S)&&!S.open.every(Boolean))return;
   if(pot(S)>=goal(S)||S.joker?.k==='lock'||S.open.every(Boolean))settle(S,S.turn,pot(S));else{S.ph='steal';start(S,S.cfg.t2,3)}
 }
+// ثواني قراءة السؤال بالصوت، تقريبا. الوقت ما يبداش قبل ما تكمل.
+const aloud=S=>1+Math.ceil(cur(S)[0].length/12);
 const act={
   setup(S,cfg,mine){if(S.ph!=='setup'||!pctOk(cfg.pct))return;S.cfg=cleanCfg(cfg);S.mine=mine;S.ph='lobby'},
   back(S){if(S.ph==='lobby'||S.ph==='end')S.ph='setup'},
@@ -64,7 +66,7 @@ const act={
   topic(S,i,rnd=Math.random){if(S.ph!=='topic'||!topics(S).includes(i))return;snap(S);if(S.done.includes(i))S.done=[];S.done=[...S.done,i];S.topic=i;S.q=draw(S,rnd);S.ph='ready'},
   choose(S,q){if(S.ph==='ready'&&free(S,S.topic).includes(q))S.q=q},
   swap(S,rnd=Math.random){if(S.ph==='ready')S.q=draw(S,rnd,S.q)},
-  send(S){if(S.ph!=='ready')return;snap(S);const t=S.turn;S.used.push(S.q);S.joker=S.arm[t]?{t,k:'x2'}:null;S.arm[t]=false;S.no=null;S.open=cur(S)[1].map(()=>false);S.guess=0;S.ph='answer';start(S,S.cfg.t1,8)}, // 8 ثواني: الموسيقى وقراءة اسم الفريق والمجال
+  send(S){if(S.ph!=='ready')return;snap(S);const t=S.turn;S.used.push(S.q);S.joker=S.arm[t]?{t,k:'x2'}:null;S.arm[t]=false;S.no=null;S.open=cur(S)[1].map(()=>false);S.guess=0;S.ph='answer';start(S,S.cfg.t1,8+aloud(S))}, // 8 ثواني: الموسيقى وقراءة اسم الفريق والمجال
   slot(S,i){
     if(!(i in S.open)||S.open[i])return;
     if(S.ph==='answer'){snap(S);S.open[i]=true;S.guess++;count(S)}
@@ -86,7 +88,7 @@ const act={
   joker(S,t,k,rnd=Math.random){if(!can(S,t,k))return;drop(S);snap(S);S.jk=S.jk.map((u,i)=>i===t?[...u,k]:u);S.no=null;
     if(k==='x2'){S.arm[t]=true;return}
     S.joker={t,k};
-    if(k==='swap'){S.q=draw(S,rnd);S.used.push(S.q);S.open=cur(S)[1].map(()=>false);start(S,S.cfg.t1,4)}
+    if(k==='swap'){S.q=draw(S,rnd);S.used.push(S.q);S.open=cur(S)[1].map(()=>false);start(S,S.cfg.t1,4+aloud(S))}
     else if(k==='extra'){if(S.ph==='steal')start(S,S.cfg.t2,2);S.ph='answer'}
     else if(S.ph==='steal')settle(S,t,pot(S))}, // القفل: السؤال ما يروحش للخصم
   undo(S){const h=S.hist.pop();if(!h)return;Object.assign(S,JSON.parse(h));if(S.clock?.run)go(S)},
@@ -112,4 +114,4 @@ function view(S,t){
   }
   return v;
 }
-if(typeof module!=='undefined')module.exports={can,topics,topicOf,free,left,CFG,defPct,cur,act,newRoom,view,points,pot,cleanCfg,pctOk,bank};
+if(typeof module!=='undefined')module.exports={aloud,can,topics,topicOf,free,left,CFG,defPct,cur,act,newRoom,view,points,pot,cleanCfg,pctOk,bank};

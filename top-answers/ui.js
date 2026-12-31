@@ -44,7 +44,7 @@ const hush=()=>{clearTimeout(saying);synth?.cancel()};
 const called=n=>/^فريق(\s|$)/.test(n)?n:'فريق '+n;
 const arabic=()=>synth?.getVoices().find(x=>/^ar\b|^ar_/i.test(x.lang));
 arabic(); // بعض الهواتف تحمل قائمة الأصوات غير بعد أول طلب
-function say(text,wait=0){hush();if(!synth)return;saying=setTimeout(()=>{const u=new SpeechSynthesisUtterance(text),a=arabic();u.lang=a?.lang.replace('_','-')||'ar-SA';if(a)u.voice=a;u.rate=.95;synth.speak(u)},wait*1000)}
+function say(text,wait=0){hush();if(!synth)return;saying=setTimeout(()=>{const u=new SpeechSynthesisUtterance(text.replace(/ڨ/g,'ق').replace(/پ/g,'ب')),a=arabic();u.lang=a?.lang.replace('_','-')||'ar-SA';if(a)u.voice=a;u.rate=.95;synth.speak(u)},wait*1000)}
 
 /* ---------- نسخة مشفرة عند هواتف الفرق، باش المنشط يقدر يبدل هاتفو برمزو ---------- */
 const enc=new TextEncoder, keys={};
@@ -74,7 +74,7 @@ function fromHost(x){
   m=x;clk=x.clk?{at:Date.now(),left:x.clk[0],run:x.clk[1],cap:x.clk[2]}:null;if(x.bk&&x.bk!==bk){bk=x.bk;store.set('bk-'+room,bk)}
   if(team!==null){
     const id=myId(team),me=x.in[id];
-    if(me){want=null;note='';v={jk:[[],[]],arm:[],can:[],heard:[],...x.v[team]};if(plea&&(v.heard[team]===plea.a||!v.can.includes(plea.k)))plea=null}
+    if(me){want=null;note='';v={jk:[[],[]],arm:[],can:[],heard:[],...x.v[team]};if(plea&&(v.heard[team]===plea.a||!v.can.includes(plea.k)))plea=null;if(taking&&(v.ph!=='topic'||v.round!==taking.r))taking=null}
     else{v=null;if(want&&x.deny?.[0]===id&&x.deny[1]===want.a){want=null;note='الرمز غالط. اسقسو المنشط.'}}
   }
   paint();
@@ -228,7 +228,8 @@ function paint(){
   if(same){refill();if(name==='setup'&&S){resize();refill()}for(const id of opened)if($(id))$(id).open=true;if(f)$(f)?.focus()}else scrollTo(0,0);
   if(name==='setup'&&S)sum();
   if(x&&prev){let wait=0;
-    if(loud()&&prev.ph==='ready'&&x.ph==='answer'){sfx('intro');say(`الجولة ${NTH[x.round-1]}. السؤال ل${called(x.names[x.turn])}. المجال: ${x.topic}${x.joker?'. النقاط دوبل':''}`,LEAD+2.1)}
+    if(loud()&&prev.ph==='ready'&&x.ph==='answer'){sfx('intro');say(`الجولة ${NTH[x.round-1]}. السؤال ل${called(x.names[x.turn])}. المجال: ${x.topic}${x.joker?'. النقاط دوبل':''}${x.q?`. ${x.q}؟`:''}`,LEAD+2.1)}
+    else if(loud()&&x.ph==='answer'&&prev.q&&x.q!==prev.q&&x.jk.flat().length>prev.jk.flat().length)say(`السؤال الجديد. ${x.q}؟`,LEAD+1.5)
     else if(loud()&&(x.ph!==prev.ph||x.guess!==prev.guess))hush();
     if(x.jk.flat().length>prev.jk.flat().length)sfx('joker');
     if(S&&x.ask&&!prev.ask)sfx('ask');
@@ -259,7 +260,7 @@ const DO={
   names(d,b){$('hear').textContent=!synth?'هذا المتصفح ما يقراش الأسماء. حل اللعبة في Chrome.':synth.getVoices().length&&!arabic()?'ما كانش صوت عربي في هذا الهاتف. زيدو من إعدادات النطق (Text-to-speech).':'';if(ac)hiss();say(readCfg().names.map(called).join('. '),LEAD)},
   face(){S.face=!S.face;push()},
   begin(){act.begin(S,store.get('seen')||[]);push()},
-  topic(d){if(S)run('topic',+d.i);else{taking={i:+d.i,end:Date.now()+15000};take();paint()}},
+  topic(d){if(S)run('topic',+d.i);else{taking={i:+d.i,r:v.round,end:Date.now()+15000};take();paint()}},
   send(){S.face=false;saw();run('send')},
   joker(d){act.joker(S,+d.t,d.k);if(d.k==='swap')saw();push()},
   grant(){if(S.ask)DO.joker(S.ask)},

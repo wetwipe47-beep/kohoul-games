@@ -1,6 +1,6 @@
 const fs=require('fs'),assert=require('assert'),d=__dirname;
 const m=new (require('module'))('x');m._compile(fs.readFileSync(d+'/questions.js','utf8')+'\n'+fs.readFileSync(d+'/engine.js','utf8')+'\nmodule.exports.QUESTIONS=QUESTIONS;module.exports.TOPICS=TOPICS',d+'/x.js');
-const {topics,topicOf,free,can,left,CFG,defPct,cur,act,newRoom,view,points,pot,cleanCfg,pctOk,bank,QUESTIONS:Q,TOPICS}=m.exports,eq=assert.deepEqual;
+const {aloud,topics,topicOf,free,can,left,CFG,defPct,cur,act,newRoom,view,points,pot,cleanCfg,pctOk,bank,QUESTIONS:Q,TOPICS}=m.exports,eq=assert.deepEqual;
 assert.equal(TOPICS.length,13);for(let t=0;t<12;t++)assert(Q.filter(q=>q[2]===t).length>=30);assert.equal(new Set(Q.map(q=>q[0])).size,Q.length);
 Q.forEach(q=>{assert.equal(q[1].length,8,q[0]);assert.equal(new Set(q[1]).size,8)});
 for(let k=2;k<8;k++){const c=cleanCfg({...CFG,players:k,pct:[]});assert.equal(c.pct.length,k+1);assert(pctOk(c.pct));for(let n=2;n<=k+1;n++)for(const total of[10,100,333]){const p=points({...c,total},n);assert.equal(p.reduce((a,b)=>a+b),total);p.forEach((x,i)=>assert(!i||x<=p[i-1]))}}
@@ -43,11 +43,11 @@ for(const late of[0,1]){S=mk();snd(S,0);assert(!can(S,1,'lock'));act.slot(S,0);i
  assert.equal(S.ph,'result');eq(S.score,[31,0]);assert.equal(S.win,0);act.next(S);snd(S,1);assert.equal(S.joker,null)}
 // الوقت: 40 و20، الطلب يحبسو، والرجوع يرجعو كيما كان
 {const real=Date.now;let now=1e12;Date.now=()=>now;
- S=mk();snd(S,0);assert.equal(left(S),48e3);now+=18e3;assert.equal(left(S),30e3);act.time(S);assert.equal(S.ph,'answer');
+ S=mk();snd(S,0);assert.equal(left(S),(48+aloud(S))*1e3);now+=(18+aloud(S))*1e3;assert.equal(left(S),30e3);act.time(S);assert.equal(S.ph,'answer');
  act.ask(S,0,'extra','n');now+=9e3;assert.equal(left(S),30e3);act.refuse(S);now+=1e3;assert.equal(left(S),29e3);
  act.slot(S,0);now+=5e3;act.undo(S);assert.equal(left(S),29e3);act.pause(S);now+=5e3;assert.equal(left(S),29e3);act.pause(S);
  now+=29e3;assert.equal(left(S),0);act.slot(S,0);assert.equal(S.ph,'answer');act.time(S);assert.equal(S.ph,'steal');assert.equal(left(S),23e3);
  now+=23e3;act.time(S);assert.equal(S.ph,'result');eq(S.score,[31,0]);assert.equal(left(S),null);act.undo(S);assert.equal(left(S),0);act.joker(S,0,'extra');assert.equal(S.ph,'answer');assert.equal(left(S),22e3);act.undo(S);act.time(S);
- act.next(S);snd(S,1);act.joker(S,1,'swap');assert.equal(left(S),44e3);
+ act.next(S);snd(S,1);act.joker(S,1,'swap');assert.equal(left(S),(44+aloud(S))*1e3);
  S=mk([],{t1:0,t2:0});snd(S,0);assert.equal(left(S),null);act.time(S);assert.equal(S.ph,'answer');Date.now=real}
 console.log('ok');
