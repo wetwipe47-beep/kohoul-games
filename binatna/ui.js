@@ -7,7 +7,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const clean = s => String(s ?? '').trim().slice(0, 16);
 const rand = () => [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, '0')).join('');
 let room = /^#r=([a-z0-9]{12})$/.exec(location.hash)?.[1] || null;
-let S = null, v = null, net = null, online = false, endAt = 0, painted = '', heard = 0, name = '', was = null, spun = 0;
+let S = null, v = null, net = null, online = false, endAt = 0, painted = '', heard = 0, name = '', was = null, spun = 0, gone = false;
 const id = mem.get('id') || rand(); mem.set('id', id);
 const host = () => !!S, me = () => host() ? 0 : 1, ot = () => 1 - me();
 const link = () => location.href.split('#')[0] + '#r=' + room;
@@ -36,7 +36,10 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && ne
 function netBar() {
   const lost = v && v.ph !== 'lobby' && v.guest && Date.now() - heard > 13000;
   $('net').hidden = !net || (online && !lost) || (v?.ph === 'end' && v.step === 3);
-  $('net').textContent = !online ? 'الكونيكسيون راهي مقطوعة، رانا نعاودو…' : 'الهاتف لاخر ماراهوش متصل. خليو الصفحة مفتوحة في زوج.';
+  $('back').hidden = !online || !lost;
+  $('nett').textContent = !online ? 'الكونيكسيون راهي مقطوعة، رانا نعاودو…' : 'الهاتف لاخر ماراهوش متصل. خليو الصفحة مفتوحة في زوج.';
+  if (gone && !lost && $('dlg').open) $('dlg').close();
+  gone = lost;
 }
 let cue = '';
 function sounds() {
@@ -87,7 +90,7 @@ const screens = {
 <button class="btn">واجد${g('', 'ة')}، نبداو</button></form><p class="small">أي واحد يقدر يفوّت أي حاجة ولا يحبس في أي وقت، بلا ما يخسر نقاط وبلا ما يقول علاش.</p>`,
   play: () => top() + kinds[v.kind](),
   gate: () => { const mine = v.voted[me()], [a, b] = v.score; return `${scene(v.to)}<h2>${a === b ? 'راكم متعادلين!' : `${nm(a > b ? 0 : 1)} في الصدارة`}</h2>${score()}<h2>نطلعو لـ«${LEVELS[v.to].name}»؟</h2><p>${mine ? 'وصل جوابك. نستناو الجواب لاخر.' : `${LEVELS[v.to].hint}. ما نطلعو غير إذا وافقتو في زوج.`}</p><div class="push">${mine ? '' : btn('yes', 'نطلعو') + btn('no', 'نبقاو هنا شوية', 'alt')}<div class="row">${ln('stop', 'نحبسو')}</div></div>`; },
-  pause: () => `${scene(v.lvl)}<h2>حبسنا هنا</h2><p>كلش محفوظ في الهواتف حتى لغدوة. تقدرو تغلقو الصفحة، وترجعو من نفس الرابط.</p><div class="push">${v.res[me()] ? `<p aria-live="polite"><b>نستناو ${nm(ot())} ${mf(ot(), 'يضغط', 'تضغط')} ثاني.</b></p>` : btn('resume', 'نكملو اللعب')}${btn('finish', 'نخلصو ونشوفو النقاط', 'alt')}</div>`,
+  pause: () => `${scene(v.lvl)}<h2>حبسنا هنا</h2><p>كلش محفوظ في الهواتف حتى لغدوة. تقدرو تغلقو الصفحة، وترجعو من نفس الرابط.</p><div class="push">${v.res[me()] ? `<p aria-live="polite"><b>نستناو ${nm(ot())} ${mf(ot(), 'يضغط', 'تضغط')} ثاني.</b></p>` : btn('resume', 'نكملو اللعب')}${btn('finish', 'نخلصو ونشوفو النقاط', 'alt')}<div class="row">${ln('invite', 'نرجعو الهاتف لاخر')}</div></div>`,
   end: () => ends[v.step](),
 };
 const ends = [
@@ -142,8 +145,13 @@ app.addEventListener('submit', e => {
   open();
 });
 document.addEventListener('pointerdown', () => Sound.start(host() || !room));
-app.addEventListener('click', async e => {
+// الكود يخرج في أي وقت، باش هاتف خرج يقدر يرجع لنفس الدالة
+function invite() { $('dlg').innerHTML = `<h2>نرجعو الهاتف لاخر</h2><p>يصور هاد الكود ولا يفتح الرابط، ويرجع لنفس الدالة وبنفس النقاط. خليو هاد الصفحة مفتوحة.</p><div class="qr">${qr()}</div>${btn('share', 'نبعث الرابط')}${btn('close', 'نغلقو', 'alt')}`; $('dlg').showModal(); }
+$('back').onclick = invite;
+const onClick = async e => {
   const b = e.target.closest('[data-do]'); if (!b) return; const d = b.dataset.do;
+  if (d === 'close') return $('dlg').close();
+  if (d === 'invite') return invite();
   if (d === 'mute') { Sound.toggle(); return paint(); }
   Sound.fx('tap');
   const m = { yes: ['vote', true], no: ['vote', false], ok: ['judge', true], ko: ['judge', false], truth: ['td', true], dare: ['td', false] }[d];
@@ -153,7 +161,8 @@ app.addEventListener('click', async e => {
   const u = link();
   try { if (navigator.share) await navigator.share({ text: 'السهرة علينا', url: u }); else { await navigator.clipboard.writeText(u); b.textContent = 'تنسخ الرابط'; } }
   catch (x) { if (x.name !== 'AbortError') b.insertAdjacentHTML('afterend', `<p dir="ltr">${esc(u)}</p>`); }
-});
+};
+app.addEventListener('click', onClick); $('dlg').addEventListener('click', onClick);
 addEventListener('hashchange', () => location.reload());
 
 const h = mem.get('host'), j = mem.get('join');
