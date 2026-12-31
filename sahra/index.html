@@ -25,9 +25,18 @@ fieldset{border:0;margin:0;padding:0}legend{font-weight:700;padding:0 0 4px}.seg
 .time{font-size:46px;font-weight:800;line-height:1;text-align:center;color:#a81840;direction:ltr;font-variant-numeric:tabular-nums}
 .card .btn{font-size:19px;min-height:50px;background:var(--wine)}
 .qr{background:#fff;border-radius:14px;padding:4px;width:min(56vw,210px);margin:auto}.qr svg{display:block;width:100%;height:auto}
+/* النقاط */
+.top{display:grid;grid-template-columns:1fr 116px 1fr;align-items:center;text-align:center}.top .pic{width:104px}.top b{display:block;overflow-wrap:anywhere;line-height:1.2}.top strong{font-size:38px;line-height:1.1;color:var(--flame);font-variant-numeric:tabular-nums}
+.top .lv{gap:4px}.top .lv svg{width:13px;height:19px}
+.got{font-weight:800;color:var(--flame);animation:pop .4s}@keyframes pop{50%{transform:scale(1.2)}}
+.dbl{box-shadow:0 0 0 5px var(--flame)}.card .tag{font-size:17px;font-weight:800;color:#a81840}
+.rate{display:grid;gap:10px}.rate button{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;min-height:68px;border:0;border-radius:18px;background:var(--cream);color:var(--deep);padding:6px 20px;font-weight:800;font-size:20px}.rate span{display:flex;gap:4px;color:var(--rose)}.rate svg{width:26px}.rate small{font-size:18px;text-align:end}
+.two{display:grid;gap:12px}.two button{min-height:84px;border:0;border-radius:20px;background:var(--cream);color:var(--deep);font-size:24px;font-weight:800;padding:8px 16px}
+.race{width:min(62vw,240px);margin:auto;padding:24px;border:0;background:none;color:#74324a;touch-action:none;user-select:none}.race svg{display:block;width:100%}.race.on{color:#ff2f55;transform:scale(1.1)}.race.hit{opacity:.6}
+.env{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.env button{border:0;background:none;padding:0;min-height:60px}.env svg{display:block;width:100%}.env button:disabled{opacity:.6}
 #net{position:fixed;inset:auto 0 0;background:var(--flame);color:var(--deep);text-align:center;padding:8px;font-weight:700}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style></head><body><main id="app"></main><div id="net" role="status" hidden></div>
 <script src="../shared/mqtt.min.js"></script><script src="../shared/net.js"></script><script src="../shared/qrcode.js"></script>
-<script src="cards.js?v=1"></script><script src="engine.js?v=1"></script><script src="ui.js?v=1"></script>
+<script src="cards.js?v=2"></script><script src="engine.js?v=2"></script><script src="ui.js?v=2"></script>
 </body></html>
